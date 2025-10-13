@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Neclor.Commons.Utils;
+namespace Neclor.Common.Utils;
 
 public static class Memoizer {
 

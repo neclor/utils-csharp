@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Neclor.Commons.Utils;
+namespace Neclor.Common.Utils;
 
 public class LimitedConcurrentDict<TKey, TValue> where TKey : notnull {
 

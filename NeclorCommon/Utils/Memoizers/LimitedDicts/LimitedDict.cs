@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Neclor.Commons.Utils;
+namespace Neclor.Common.Utils;
 
 public class LimitedDict<TKey, TValue> where TKey : notnull {
 

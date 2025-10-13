@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 
-namespace Neclor.Commons.Utils;
+namespace Neclor.Common.Utils;
 
 public static class ConcurrentMemoizer {
 
