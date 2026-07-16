@@ -7,12 +7,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Neclor.Utils.Annotations\Neclor.Utils.Annotations.csproj" />
+    <ProjectReference Include="..\Neclor.Utils.Annotations\Neclor.Utils.Annotations.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\Neclor.Utils.Generators\Neclor.Utils.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
     <None Remove="DDD.UbiquitousLanguageRegistry.txt" />
     <AdditionalFiles Include="DDD.UbiquitousLanguageRegistry.txt" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Examples.cs" />
+    <Compile Remove="SampleEntity.cs" />
   </ItemGroup>
 
 </Project>

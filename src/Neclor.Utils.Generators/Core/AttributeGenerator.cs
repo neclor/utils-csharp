@@ -7,25 +7,25 @@ namespace Neclor.Utils.Generators;
 public abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel> : IIncrementalGenerator
 	where TAttribute : Attribute
 	where TDeclarationSyntax : MemberDeclarationSyntax
-	where TModel : IEquatable<TModel> {
+	where TModel : IEquatable<TModel>, IGeneratedSource {
 	public void Initialize(IncrementalGeneratorInitializationContext context) {
 		IncrementalValueProvider<bool> optionsOk = context.ParseOptionsProvider.Select(CheckParseOptions);
 
-		IncrementalValuesProvider<TModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
+		IncrementalValuesProvider<TModel> sources = context.SyntaxProvider.ForAttributeWithMetadataName(
 #pragma warning disable IDE0370
 			typeof(TAttribute).FullName!,
 #pragma warning restore IDE0370
 			static (node, _) => node is TDeclarationSyntax,
-			CreateModel
+			GenerateSource
 		);
 
 		context.RegisterSourceOutput(
-			models.Combine(optionsOk),
+			sources.Combine(optionsOk),
 			(spc, pair) => Execute(spc, pair.Left, pair.Right)
 		);
 	}
 
-	private void Execute(SourceProductionContext spc, TModel model, bool optionsOk) {
+	private void Execute(SourceProductionContext spc, IGeneratedSource source, bool optionsOk) {
 		if (!optionsOk) {
 			spc.ReportDiagnostic(
 				Diagnostic.Create(
@@ -38,8 +38,9 @@ public abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel>
 		}
 
 		try {
-			(string filename, string code) = GenerateCode(model);
-			spc.AddSource(filename, code);
+			ReportDiagnostics(spc, source);
+			if (ShouldGenerate(source)) spc.AddSource(source.Filename, source.Code);
+
 #pragma warning disable CA1031
 		} catch (Exception e) {
 #pragma warning restore CA1031
@@ -52,10 +53,11 @@ public abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel>
 		}
 	}
 
-	protected virtual bool CheckParseOptions(ParseOptions options, CancellationToken cancellationToken)
-		=> options is CSharpParseOptions { LanguageVersion: >= (LanguageVersion)1400 };
+	protected abstract TModel GenerateSource(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken);
 
-	protected abstract TModel CreateModel(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken);
+	protected virtual bool CheckParseOptions(ParseOptions options, CancellationToken cancellationToken) => options is CSharpParseOptions { LanguageVersion: >= (LanguageVersion)1400 };
 
-	protected abstract (string Filename, string Code) GenerateCode(TModel model);
+	protected virtual void ReportDiagnostics(SourceProductionContext spc, TModel model) { }
+
+	protected virtual bool ShouldGenerate(TModel model) => model is { Code.Length: > 0 };
 }
