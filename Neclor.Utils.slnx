@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/Neclor.Utils.Generators.Sample/Neclor.Utils.Generators.Sample.csproj" />
+  <Project Path="src/Neclor.Utils.Generators/Neclor.Utils.Generators.csproj" />
+  <Project Path="src/Neclor.Utils/Neclor.Utils.csproj" />
+  <Project Path="tests/Neclor.Utils.Generators.Tests/Neclor.Utils.Generators.Tests.csproj" />
+</Solution>
