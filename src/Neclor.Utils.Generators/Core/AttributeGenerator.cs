@@ -25,7 +25,7 @@ public abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel>
 		);
 	}
 
-	private void Execute(SourceProductionContext spc, IGeneratedSource source, bool optionsOk) {
+	private void Execute(SourceProductionContext spc, TModel model, bool optionsOk) {
 		if (!optionsOk) {
 			spc.ReportDiagnostic(
 				Diagnostic.Create(
@@ -38,8 +38,8 @@ public abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel>
 		}
 
 		try {
-			ReportDiagnostics(spc, source);
-			if (ShouldGenerate(source)) spc.AddSource(source.Filename, source.Code);
+			ReportDiagnostics(spc, model);
+			if (ShouldGenerate(model)) spc.AddSource(model.Filename, model.Code);
 
 #pragma warning disable CA1031
 		} catch (Exception e) {
