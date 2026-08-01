@@ -1,6 +1,6 @@
 namespace Neclor.Utils.Generators;
 
-public interface IGeneratedSource {
+internal interface IGeneratedSource {
 	string Filename { get; }
 	string Code { get; }
 }

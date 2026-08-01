@@ -7,8 +7,8 @@ using Neclor.Utils.Annotations;
 namespace Neclor.Utils.Generators;
 
 [Generator]
-internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwardersAttribute, InterfaceDeclarationSyntax, ForwardersGenerator.ExtensionModel> {
-	protected override ExtensionModel GenerateSource(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) {
+internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwardersAttribute, InterfaceDeclarationSyntax, GeneratedSource> {
+	protected override GeneratedSource GenerateSource(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) {
 		INamedTypeSymbol interfaceSymbol = (INamedTypeSymbol)context.TargetSymbol;
 
 		List<MemberDeclarationSyntax> members = [.. interfaceSymbol.GetMembers().Select(m => CreateMember(m, cancellationToken)).OfType<MemberDeclarationSyntax>()];
@@ -229,6 +229,4 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 
 		return result.ToString();
 	}
-
-	public sealed record ExtensionModel(string Filename, string Code) : IGeneratedSource;
 }

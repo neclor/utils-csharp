@@ -8,9 +8,9 @@ public static class TypeCache {
 		ArgumentNullException.ThrowIfNull(type);
 
 		if (!_typeCache.TryGetValue(type, out TypeCacheEntry? entry)) _typeCache[type] = entry = new();
-		entry.interfaces ??= type.GetInterfaces();
+		entry.Interfaces ??= type.GetInterfaces();
 
-		return entry.interfaces;
+		return entry.Interfaces;
 	}
 
 	public static IReadOnlyList<Type> GetInterfaces<T>() => GetInterfaces(typeof(T));
@@ -19,9 +19,9 @@ public static class TypeCache {
 		ArgumentNullException.ThrowIfNull(type);
 
 		if (!_typeCache.TryGetValue(type, out TypeCacheEntry? entry)) _typeCache[type] = entry = new();
-		entry.baseTypes ??= type.GetBaseTypes();
+		entry.BaseTypes ??= type.GetBaseTypes();
 
-		return entry.baseTypes;
+		return entry.BaseTypes;
 	}
 
 	public static IReadOnlyList<Type> GetBaseTypes<T>() => GetBaseTypes(typeof(T));
@@ -30,16 +30,16 @@ public static class TypeCache {
 		ArgumentNullException.ThrowIfNull(type);
 
 		if (!_typeCache.TryGetValue(type, out TypeCacheEntry? entry)) _typeCache[type] = entry = new();
-		entry.allTypes ??= type.GetAllTypes();
+		entry.AllTypes ??= type.GetAllTypes();
 
-		return entry.allTypes;
+		return entry.AllTypes;
 	}
 
 	public static IReadOnlyList<Type> GetAllTypes<T>() => GetAllTypes(typeof(T));
 
-	private class TypeCacheEntry {
-		public Type[]? interfaces;
-		public Type[]? baseTypes;
-		public Type[]? allTypes;
+	private sealed class TypeCacheEntry {
+		public Type[]? Interfaces;
+		public Type[]? BaseTypes;
+		public Type[]? AllTypes;
 	}
 }

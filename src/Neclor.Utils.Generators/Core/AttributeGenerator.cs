@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Neclor.Utils.Generators;
 
-public abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel> : IIncrementalGenerator
+internal abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel> : IIncrementalGenerator
 	where TAttribute : Attribute
 	where TDeclarationSyntax : MemberDeclarationSyntax
 	where TModel : IEquatable<TModel>, IGeneratedSource {

@@ -17,8 +17,7 @@
 
     <RootNamespace>Neclor.Utils.Annotations</RootNamespace>
 
-    <PackageId>Neclor.Utils.Annotations</PackageId>
-    <Version>0.1.0</Version>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
 
 </Project>

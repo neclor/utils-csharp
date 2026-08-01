@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net9.0</TargetFramework>
     <LangVersion>preview</LangVersion>
 
     <EnableDynamicLoading>true</EnableDynamicLoading>
@@ -17,10 +17,50 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
     <RootNamespace>Neclor.Utils</RootNamespace>
+
+    <PackageId>Neclor.Utils</PackageId>
+    <Version>0.1.0</Version>
+    <Title>Neclor.Utils</Title>
+    <Authors>neclor</Authors>
+    <Description>Utils, extensions classes, generators</Description>
+    <Copyright>neclor</Copyright>
+
+    <PackageProjectUrl>https://github.com/neclor/utils-csharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/neclor/utils-csharp</RepositoryUrl>
+    <PackageTags>utils generator</PackageTags>
+
+    <AssemblyVersion>0.1.0</AssemblyVersion>
+    <FileVersion>0.1.0</FileVersion>
+
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Old\" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Neclor.Utils.Annotations\Neclor.Utils.Annotations.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\Neclor.Utils.Generators\Neclor.Utils.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);AddProjectsToPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="AddProjectsToPackage" DependsOnTargets="ResolveReferences">
+    <MSBuild Projects="..\Neclor.Utils.Annotations\Neclor.Utils.Annotations.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework">
+      <Output TaskParameter="TargetOutputs" ItemName="_AnnotationsOutput" />
+    </MSBuild>
+    <MSBuild Projects="..\Neclor.Utils.Annotations\Neclor.Utils.Annotations.csproj;..\Neclor.Utils.Generators\Neclor.Utils.Generators.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework">
+      <Output TaskParameter="TargetOutputs" ItemName="_AnalyzerOutput" />
+    </MSBuild>
+
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_AnnotationsOutput)" PackagePath="lib/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="@(_AnalyzerOutput)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
 
 </Project>
