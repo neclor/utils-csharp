@@ -69,6 +69,7 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 			? null
 			: member switch {
 				IMethodSymbol { MethodKind: MethodKind.Ordinary } method => CreateMethod(method, accessibility.Value, cancellationToken),
+				IPropertySymbol { IsIndexer: true } indexer => CreateIndexer(indexer, accessibility.Value, cancellationToken),
 				IPropertySymbol property => CreateProperty(property, accessibility.Value, cancellationToken),
 				_ => null
 			};
@@ -76,7 +77,6 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 
 	private static MethodDeclarationSyntax CreateMethod(IMethodSymbol method, SyntaxKind accessibility, CancellationToken cancellationToken) {
 		MethodDeclarationSyntax original = (MethodDeclarationSyntax)method.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-
 		ExpressionSyntax call = SyntaxFactory.InvocationExpression(
 			SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, SyntaxFactory.IdentifierName("self"), CallMethodWithTypeArguments(method.Name, original.TypeParameterList)),
 			SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(original.ParameterList.Parameters.Select(ToCallArgument)))
@@ -96,15 +96,36 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 			.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
 	}
 
-	private static PropertyDeclarationSyntax? CreateProperty(IPropertySymbol property, SyntaxKind accessibility, CancellationToken cancellationToken) {
-		if (property.IsIndexer) return null;
+	private static IndexerDeclarationSyntax? CreateIndexer(IPropertySymbol indexer, SyntaxKind accessibility, CancellationToken cancellationToken) {
+		(SyntaxKind? getAccessibility, SyntaxKind? setAccessibility) = GetAccessorsAccessibility(indexer);
+		if (getAccessibility is null && setAccessibility is null) return null;
 
-		SyntaxKind? getAccessibility = property.GetMethod is { IsAbstract: false } getter ? GetAccessibilitySyntax(getter.DeclaredAccessibility) : null;
-		SyntaxKind? setAccessibility = property.SetMethod is { IsAbstract: false } setter ? GetAccessibilitySyntax(setter.DeclaredAccessibility) : null;
+		IndexerDeclarationSyntax original = (IndexerDeclarationSyntax)indexer.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
+		ExpressionSyntax indexerTarget = SyntaxFactory.ElementAccessExpression(
+			SyntaxFactory.IdentifierName("self"),
+			SyntaxFactory.BracketedArgumentList(SyntaxFactory.SeparatedList(original.ParameterList.Parameters.Select(ToCallArgument)))
+		);
+
+		return original
+			.WithoutTrivia()
+			.WithAttributeLists(default)
+			.WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(accessibility)))
+			.WithExplicitInterfaceSpecifier(null)
+			.WithExpressionBody(null)
+			.WithSemicolonToken(default)
+			.WithAccessorList(CreateAccessors(indexerTarget, getAccessibility, setAccessibility, accessibility));
+	}
+
+	private static PropertyDeclarationSyntax? CreateProperty(IPropertySymbol property, SyntaxKind accessibility, CancellationToken cancellationToken) {
+		(SyntaxKind? getAccessibility, SyntaxKind? setAccessibility) = GetAccessorsAccessibility(property);
 		if (getAccessibility is null && setAccessibility is null) return null;
 
 		PropertyDeclarationSyntax original = (PropertyDeclarationSyntax)property.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-		ExpressionSyntax propertyTarget = SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, SyntaxFactory.IdentifierName("self"), SyntaxFactory.IdentifierName(property.Name));
+		ExpressionSyntax propertyTarget = SyntaxFactory.MemberAccessExpression(
+			SyntaxKind.SimpleMemberAccessExpression,
+			SyntaxFactory.IdentifierName("self"),
+			SyntaxFactory.IdentifierName(property.Name)
+		);
 
 		return original
 			.WithoutTrivia()
@@ -114,7 +135,7 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 			.WithInitializer(null)
 			.WithExpressionBody(null)
 			.WithSemicolonToken(default)
-			.WithAccessorList(CreatePropertyAccessors(propertyTarget, getAccessibility, setAccessibility, accessibility));
+			.WithAccessorList(CreateAccessors(propertyTarget, getAccessibility, setAccessibility, accessibility));
 	}
 
 	private static TypeParameterListSyntax? GetTypeParameters(INamedTypeSymbol type)
@@ -153,6 +174,12 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 		return default;
 	}
 
+	private static (SyntaxKind? GetAccessibility, SyntaxKind? SetAccessibility) GetAccessorsAccessibility(IPropertySymbol property) {
+		SyntaxKind? getAccessibility = property.GetMethod is { IsAbstract: false } getter ? GetAccessibilitySyntax(getter.DeclaredAccessibility) : null;
+		SyntaxKind? setAccessibility = property.SetMethod is { IsAbstract: false } setter ? GetAccessibilitySyntax(setter.DeclaredAccessibility) : null;
+		return (getAccessibility, setAccessibility);
+	}
+
 	private static SyntaxKind? GetAccessibilitySyntax(Accessibility accessibility)
 #pragma warning disable IDE0072
 		=> accessibility switch {
@@ -188,7 +215,7 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 			: SyntaxFactory.GenericName(SyntaxFactory.Identifier(name))
 				.WithTypeArgumentList(SyntaxFactory.TypeArgumentList(SyntaxFactory.SeparatedList<TypeSyntax>(typeParameterList.Parameters.Select(static tp => SyntaxFactory.IdentifierName(tp.Identifier.Text)))));
 
-	private static AccessorListSyntax CreatePropertyAccessors(ExpressionSyntax target, SyntaxKind? getAccessibility, SyntaxKind? setAccessibility, SyntaxKind memberAccessibility) {
+	private static AccessorListSyntax CreateAccessors(ExpressionSyntax target, SyntaxKind? getAccessibility, SyntaxKind? setAccessibility, SyntaxKind memberAccessibility) {
 		List<AccessorDeclarationSyntax> accessors = [];
 
 		if (getAccessibility is { } get) {

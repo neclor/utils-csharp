@@ -1,7 +1,8 @@
+using Neclor.Utils;
+
 namespace Neclor.Common.Extensions;
 
 public static class TypeCache {
-
 	private static readonly Dictionary<Type, TypeCacheEntry> _typeCache = [];
 
 	public static IReadOnlyList<Type> GetInterfaces(Type type) {
