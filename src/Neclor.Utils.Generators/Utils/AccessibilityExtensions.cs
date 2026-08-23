@@ -5,7 +5,7 @@ namespace Neclor.Utils.Generators;
 
 internal static class AccessibilityExtensions {
 	extension(Accessibility accessibility) {
-		public SyntaxTokenList ToAccessibilityModifiers()
+		public SyntaxTokenList GetAccessibilityModifiers()
 			=> SyntaxFactory.TokenList(
 				accessibility switch {
 					Accessibility.Private => [SyntaxFactory.Token(SyntaxKind.PrivateKeyword)],

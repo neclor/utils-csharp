@@ -19,7 +19,7 @@ internal sealed partial class ForwardersGenerator : AttributeGenerator<GenerateF
 		string receiverName = GetReceiverName(selectedMembers);
 
 		List<MemberDeclarationSyntax> members = [.. selectedMembers.Select(m => CreateMember(m, receiverName, cancellationToken)).OfType<MemberDeclarationSyntax>()];
-		if (members.Count == 0) return new(CreateFilename(interfaceSymbol), "");
+		if (members.Count == 0) return new(CreateFilename(interfaceSymbol));
 
 		MemberDeclarationSyntax extensionBlock = SyntaxFactory.ExtensionBlockDeclaration(
 			default,
@@ -59,5 +59,14 @@ internal sealed partial class ForwardersGenerator : AttributeGenerator<GenerateF
 		string code = Header + unit.NormalizeWhitespace().ToFullString();
 
 		return new(CreateFilename(interfaceSymbol), code);
+	}
+
+	private static SyntaxKind? GetForwardableAccessibility(Accessibility accessibility) {
+		SyntaxTokenList modifiers = accessibility.GetAccessibilityModifiers();
+		return modifiers.Any(SyntaxKind.PublicKeyword)
+			? SyntaxKind.PublicKeyword
+			: modifiers.Any(SyntaxKind.InternalKeyword)
+				? SyntaxKind.InternalKeyword
+				: null;
 	}
 }

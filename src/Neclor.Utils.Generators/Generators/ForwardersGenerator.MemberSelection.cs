@@ -67,12 +67,7 @@ internal sealed partial class ForwardersGenerator {
 		return (get, set);
 	}
 
-	private static SyntaxKind? GetForwardableAccessibility(Accessibility accessibility) {
-		SyntaxTokenList modifiers = accessibility.ToAccessibilityModifiers();
-		if (modifiers.Any(SyntaxKind.PublicKeyword)) return SyntaxKind.PublicKeyword;
-		if (modifiers.Any(SyntaxKind.InternalKeyword)) return SyntaxKind.InternalKeyword;
-		return null;
-	}
+
 
 	private static string GetReceiverName(List<ISymbol> members) {
 		HashSet<string> usedNames = new(StringComparer.Ordinal);

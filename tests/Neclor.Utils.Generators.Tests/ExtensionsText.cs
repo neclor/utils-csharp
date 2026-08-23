@@ -58,55 +58,41 @@ public partial class ForwardersGeneratorTests {
 internal static class IBForwardersExtensions {
 	extension<TB, TA, TO>(IB<TB, TA, TO> instance) where TB : INumber<TB> where TA : INumber<TA> {
 		public TA AImplementedProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			get => instance.AImplementedProperty;
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			set => instance.AImplementedProperty = value;
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.AImplementedProperty;
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] set => instance.AImplementedProperty = value;
 		}
 
 		public TA AOverrideProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			get => instance.AOverrideProperty;
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.AOverrideProperty;
 		}
 
 		public TA ARewriteProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			get => instance.ARewriteProperty;
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			set => instance.ARewriteProperty = value;
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.ARewriteProperty;
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] set => instance.ARewriteProperty = value;
 		}
 
 		public TB BImplementedProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]
-			get => instance.BImplementedProperty;
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.BImplementedProperty;
 		}
 
-		// Indexer forwarding is disabled until extension-block indexers are available in a
-		// stable compiler (landed in Roslyn only via .NET 11 Preview 6, dotnet/roslyn#81607).
-		// Expected shape once re-enabled (see ForwardersGenerator.Indexers.cs):
-		//
-		// public TA this[TA a, TA b] {
-		//     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-		//     get => instance[a, b];
-		//     set => instance[a, b] = value;
-		// }
-		//
-		// public TA this[TA a, TA b, TA c] {
-		//     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-		//     get => instance[a, b, c];
-		// }
-		//
-		// public TA this[TA a, TA b, TA c, TA d] {
-		//     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-		//     get => instance[a, b, c, d];
-		//     set => instance[a, b, c, d] = value;
-		// }
-		//
-		// public TB this[TB a, TB b] {
-		//     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-		//     get => instance[a, b];
-		//     set => instance[a, b] = value;
-		// }
+		public TA this[TA a, TA b] {
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b];
+			set => instance[a, b] = value;
+		}
+
+		public TA this[TA a, TA b, TA c] {
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b, c];
+		}
+
+		public TA this[TA a, TA b, TA c, TA d] {
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b, c, d];
+			set => instance[a, b, c, d] = value;
+		}
+
+		public TB this[TB a, TB b] {
+			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b];
+			set => instance[a, b] = value;
+		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public TNew AImplemented<TNew>(TA a, int b = 1) where TNew : INumber<TNew> => instance.AImplemented<TNew>(a, b);
