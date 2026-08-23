@@ -55,9 +55,9 @@ internal abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TMode
 
 	protected abstract TModel GenerateSource(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken);
 
-	protected virtual bool CheckParseOptions(ParseOptions options, CancellationToken cancellationToken) => options is CSharpParseOptions { LanguageVersion: >= (LanguageVersion)1400 };
+	protected virtual bool CheckParseOptions(ParseOptions options, CancellationToken cancellationToken) => options is CSharpParseOptions { LanguageVersion: >= (LanguageVersion)1500 };
 
 	protected virtual void ReportDiagnostics(SourceProductionContext spc, TModel model) { }
 
-	protected virtual bool ShouldGenerate(TModel model) => model is { Code.Length: > 0 };
+	protected virtual bool ShouldGenerate(TModel model) => model.Filename.Length > 0 && model.Code.Length > 0;
 }

@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -7,20 +6,28 @@ using Neclor.Utils.Annotations;
 namespace Neclor.Utils.Generators;
 
 [Generator]
-internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwardersAttribute, InterfaceDeclarationSyntax, GeneratedSource> {
+internal sealed partial class ForwardersGenerator : AttributeGenerator<GenerateForwardersAttribute, InterfaceDeclarationSyntax, GeneratedSource> {
 	protected override GeneratedSource GenerateSource(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) {
 		INamedTypeSymbol interfaceSymbol = (INamedTypeSymbol)context.TargetSymbol;
 
-		List<MemberDeclarationSyntax> members = [.. interfaceSymbol.GetMembers().Select(m => CreateMember(m, cancellationToken)).OfType<MemberDeclarationSyntax>()];
+		SyntaxKind? classAccessibility = GetForwardableAccessibility(interfaceSymbol.GetEffectiveAccessibility());
+		if (classAccessibility is null) return new();
+
+		List<ISymbol> selectedMembers = SelectMembers(interfaceSymbol);
+		if (selectedMembers.Count == 0) return new();
+
+		string receiverName = GetReceiverName(selectedMembers);
+
+		List<MemberDeclarationSyntax> members = [.. selectedMembers.Select(m => CreateMember(m, receiverName, cancellationToken)).OfType<MemberDeclarationSyntax>()];
 		if (members.Count == 0) return new(CreateFilename(interfaceSymbol), "");
 
 		MemberDeclarationSyntax extensionBlock = SyntaxFactory.ExtensionBlockDeclaration(
 			default,
 			default,
 			SyntaxFactory.Token(SyntaxKind.ExtensionKeyword),
-			GetTypeParameters(interfaceSymbol),
-			GetSelfParameter(interfaceSymbol),
-			GetConstraintClauses(interfaceSymbol),
+			GetExtensionTypeParameterList(interfaceSymbol),
+			GetReceiverParameter(interfaceSymbol, receiverName),
+			interfaceSymbol.GetConstraintClauses(),
 			SyntaxFactory.Token(SyntaxKind.OpenBraceToken),
 			[.. members],
 			SyntaxFactory.Token(SyntaxKind.CloseBraceToken),
@@ -28,7 +35,7 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 		);
 
 		SyntaxTokenList classKeywords = SyntaxFactory.TokenList(
-			SyntaxFactory.Token(EffectiveAccessibility(interfaceSymbol)),
+			SyntaxFactory.Token(classAccessibility.Value),
 			SyntaxFactory.Token(SyntaxKind.StaticKeyword),
 			SyntaxFactory.Token(SyntaxKind.PartialKeyword)
 		);
@@ -52,208 +59,5 @@ internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwarder
 		string code = Header + unit.NormalizeWhitespace().ToFullString();
 
 		return new(CreateFilename(interfaceSymbol), code);
-	}
-
-	private static MemberDeclarationSyntax? CreateMember(ISymbol member, CancellationToken cancellationToken) {
-		if (
-			member.IsStatic
-			|| member.IsAbstract
-			|| member is IMethodSymbol { ExplicitInterfaceImplementations.IsEmpty: false }
-			|| member is IPropertySymbol { ExplicitInterfaceImplementations.IsEmpty: false }
-		) {
-			return null;
-		}
-
-		SyntaxKind? accessibility = GetAccessibilitySyntax(member.DeclaredAccessibility);
-		return accessibility is null
-			? null
-			: member switch {
-				IMethodSymbol { MethodKind: MethodKind.Ordinary } method => CreateMethod(method, accessibility.Value, cancellationToken),
-				IPropertySymbol { IsIndexer: true } indexer => CreateIndexer(indexer, accessibility.Value, cancellationToken),
-				IPropertySymbol property => CreateProperty(property, accessibility.Value, cancellationToken),
-				_ => null
-			};
-	}
-
-	private static MethodDeclarationSyntax CreateMethod(IMethodSymbol method, SyntaxKind accessibility, CancellationToken cancellationToken) {
-		MethodDeclarationSyntax original = (MethodDeclarationSyntax)method.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-		ExpressionSyntax call = SyntaxFactory.InvocationExpression(
-			SyntaxFactory.MemberAccessExpression(SyntaxKind.SimpleMemberAccessExpression, SyntaxFactory.IdentifierName("self"), CallMethodWithTypeArguments(method.Name, original.TypeParameterList)),
-			SyntaxFactory.ArgumentList(SyntaxFactory.SeparatedList(original.ParameterList.Parameters.Select(ToCallArgument)))
-		);
-
-		if (method.RefKind is RefKind.Ref or RefKind.RefReadOnly) {
-			call = SyntaxFactory.RefExpression(call);
-		}
-
-		return original
-			.WithoutTrivia()
-			.WithAttributeLists(default)
-			.WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(accessibility)))
-			.WithExplicitInterfaceSpecifier(null)
-			.WithBody(null)
-			.WithExpressionBody(SyntaxFactory.ArrowExpressionClause(call))
-			.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
-	}
-
-	private static IndexerDeclarationSyntax? CreateIndexer(IPropertySymbol indexer, SyntaxKind accessibility, CancellationToken cancellationToken) {
-		(SyntaxKind? getAccessibility, SyntaxKind? setAccessibility) = GetAccessorsAccessibility(indexer);
-		if (getAccessibility is null && setAccessibility is null) return null;
-
-		IndexerDeclarationSyntax original = (IndexerDeclarationSyntax)indexer.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-		ExpressionSyntax indexerTarget = SyntaxFactory.ElementAccessExpression(
-			SyntaxFactory.IdentifierName("self"),
-			SyntaxFactory.BracketedArgumentList(SyntaxFactory.SeparatedList(original.ParameterList.Parameters.Select(ToCallArgument)))
-		);
-
-		return original
-			.WithoutTrivia()
-			.WithAttributeLists(default)
-			.WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(accessibility)))
-			.WithExplicitInterfaceSpecifier(null)
-			.WithExpressionBody(null)
-			.WithSemicolonToken(default)
-			.WithAccessorList(CreateAccessors(indexerTarget, getAccessibility, setAccessibility, accessibility));
-	}
-
-	private static PropertyDeclarationSyntax? CreateProperty(IPropertySymbol property, SyntaxKind accessibility, CancellationToken cancellationToken) {
-		(SyntaxKind? getAccessibility, SyntaxKind? setAccessibility) = GetAccessorsAccessibility(property);
-		if (getAccessibility is null && setAccessibility is null) return null;
-
-		PropertyDeclarationSyntax original = (PropertyDeclarationSyntax)property.DeclaringSyntaxReferences[0].GetSyntax(cancellationToken);
-		ExpressionSyntax propertyTarget = SyntaxFactory.MemberAccessExpression(
-			SyntaxKind.SimpleMemberAccessExpression,
-			SyntaxFactory.IdentifierName("self"),
-			SyntaxFactory.IdentifierName(property.Name)
-		);
-
-		return original
-			.WithoutTrivia()
-			.WithAttributeLists(default)
-			.WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(accessibility)))
-			.WithExplicitInterfaceSpecifier(null)
-			.WithInitializer(null)
-			.WithExpressionBody(null)
-			.WithSemicolonToken(default)
-			.WithAccessorList(CreateAccessors(propertyTarget, getAccessibility, setAccessibility, accessibility));
-	}
-
-	private static TypeParameterListSyntax? GetTypeParameters(INamedTypeSymbol type)
-		=> type.TypeParameters.Length == 0
-			? null
-			: SyntaxFactory.TypeParameterList(SyntaxFactory.SeparatedList(type.TypeParameters.Select(static tp => SyntaxFactory.TypeParameter(tp.Name))));
-
-	private static ParameterListSyntax GetSelfParameter(INamedTypeSymbol type) {
-		TypeSyntax receiverType = type.Arity == 0
-			? SyntaxFactory.IdentifierName(type.Name)
-			: SyntaxFactory.GenericName(SyntaxFactory.Identifier(type.Name))
-				.WithTypeArgumentList(SyntaxFactory.TypeArgumentList(SyntaxFactory.SeparatedList<TypeSyntax>(type.TypeParameters.Select(static tp => SyntaxFactory.IdentifierName(tp.Name)))));
-
-		return SyntaxFactory.ParameterList(SyntaxFactory.SingletonSeparatedList(SyntaxFactory.Parameter(SyntaxFactory.Identifier("self")).WithType(receiverType)));
-	}
-
-	private static SyntaxList<UsingDirectiveSyntax> GetUsings(INamedTypeSymbol type) {
-		HashSet<string> seen = [];
-		List<UsingDirectiveSyntax> usings = [];
-		usings.AddRange(
-			type.DeclaringSyntaxReferences
-				.Select(static reference => reference.GetSyntax().SyntaxTree.GetCompilationUnitRoot())
-				.SelectMany(static root => root.Usings)
-				.Where(u => seen.Add(u.ToString()))
-				.Select(static u => u.WithoutTrivia())
-		);
-
-		return [.. usings];
-	}
-
-	private static SyntaxList<TypeParameterConstraintClauseSyntax> GetConstraintClauses(INamedTypeSymbol type) {
-		foreach (SyntaxReference reference in type.DeclaringSyntaxReferences) {
-			if (reference.GetSyntax() is InterfaceDeclarationSyntax { ConstraintClauses.Count: > 0 } interfaceSyntax) return interfaceSyntax.ConstraintClauses;
-		}
-
-		return default;
-	}
-
-	private static (SyntaxKind? GetAccessibility, SyntaxKind? SetAccessibility) GetAccessorsAccessibility(IPropertySymbol property) {
-		SyntaxKind? getAccessibility = property.GetMethod is { IsAbstract: false } getter ? GetAccessibilitySyntax(getter.DeclaredAccessibility) : null;
-		SyntaxKind? setAccessibility = property.SetMethod is { IsAbstract: false } setter ? GetAccessibilitySyntax(setter.DeclaredAccessibility) : null;
-		return (getAccessibility, setAccessibility);
-	}
-
-	private static SyntaxKind? GetAccessibilitySyntax(Accessibility accessibility)
-#pragma warning disable IDE0072
-		=> accessibility switch {
-#pragma warning restore IDE0072
-			Accessibility.Public => SyntaxKind.PublicKeyword,
-			Accessibility.Internal or Accessibility.ProtectedOrInternal => SyntaxKind.InternalKeyword,
-			_ => null
-		};
-
-	private static SyntaxKind EffectiveAccessibility(INamedTypeSymbol type) {
-		for (INamedTypeSymbol? t = type; t is not null; t = t.ContainingType) {
-			if (t.DeclaredAccessibility != Accessibility.Public) return SyntaxKind.InternalKeyword;
-		}
-
-		return SyntaxKind.PublicKeyword;
-	}
-
-	private static ArgumentSyntax ToCallArgument(ParameterSyntax parameter) {
-		ArgumentSyntax argument = SyntaxFactory.Argument(SyntaxFactory.IdentifierName(parameter.Identifier.Text));
-
-		return parameter.Modifiers.Any(SyntaxKind.RefKeyword)
-			? argument.WithRefOrOutKeyword(SyntaxFactory.Token(SyntaxKind.RefKeyword))
-			: parameter.Modifiers.Any(SyntaxKind.OutKeyword)
-				? argument.WithRefOrOutKeyword(SyntaxFactory.Token(SyntaxKind.OutKeyword))
-				: parameter.Modifiers.Any(SyntaxKind.InKeyword)
-					? argument.WithRefOrOutKeyword(SyntaxFactory.Token(SyntaxKind.InKeyword))
-					: argument;
-	}
-
-	private static SimpleNameSyntax CallMethodWithTypeArguments(string name, TypeParameterListSyntax? typeParameterList)
-		=> typeParameterList is null
-			? SyntaxFactory.IdentifierName(name)
-			: SyntaxFactory.GenericName(SyntaxFactory.Identifier(name))
-				.WithTypeArgumentList(SyntaxFactory.TypeArgumentList(SyntaxFactory.SeparatedList<TypeSyntax>(typeParameterList.Parameters.Select(static tp => SyntaxFactory.IdentifierName(tp.Identifier.Text)))));
-
-	private static AccessorListSyntax CreateAccessors(ExpressionSyntax target, SyntaxKind? getAccessibility, SyntaxKind? setAccessibility, SyntaxKind memberAccessibility) {
-		List<AccessorDeclarationSyntax> accessors = [];
-
-		if (getAccessibility is { } get) {
-			accessors.Add(CreateAccessor(SyntaxKind.GetAccessorDeclaration, get, memberAccessibility, target));
-		}
-
-		if (setAccessibility is not { } set) return SyntaxFactory.AccessorList(SyntaxFactory.List(accessors));
-
-		ExpressionSyntax assignment = SyntaxFactory.AssignmentExpression(SyntaxKind.SimpleAssignmentExpression, target, SyntaxFactory.IdentifierName("value"));
-		accessors.Add(CreateAccessor(SyntaxKind.SetAccessorDeclaration, set, memberAccessibility, assignment));
-
-		return SyntaxFactory.AccessorList(SyntaxFactory.List(accessors));
-	}
-
-	private static AccessorDeclarationSyntax CreateAccessor(SyntaxKind kind, SyntaxKind accessorAccessibility, SyntaxKind memberAccessibility, ExpressionSyntax body) {
-		AccessorDeclarationSyntax accessor = SyntaxFactory.AccessorDeclaration(kind)
-			.WithExpressionBody(SyntaxFactory.ArrowExpressionClause(body))
-			.WithSemicolonToken(SyntaxFactory.Token(SyntaxKind.SemicolonToken));
-
-		return accessorAccessibility == memberAccessibility ? accessor : accessor.WithModifiers(SyntaxFactory.TokenList(SyntaxFactory.Token(accessorAccessibility)));
-	}
-
-	private static string ExtensionClassName(string interfaceName) {
-		string baseName = interfaceName.Length > 1 && interfaceName[0] == 'I' && char.IsUpper(interfaceName[1])
-			? interfaceName.Substring(1)
-			: interfaceName;
-
-		return $"{baseName}ForwardersExtensions";
-	}
-
-	private static string CreateFilename(INamedTypeSymbol type) {
-		string ns = type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString();
-		string name = $"{ns}.{type.Name}`{type.Arity}ForwardersExtensions.g.cs";
-		StringBuilder result = new(name.Length);
-		foreach (char c in name) {
-			result.Append(char.IsLetterOrDigit(c) || c is '.' or '`' or '_' ? c : '_');
-		}
-
-		return result.ToString();
 	}
 }
