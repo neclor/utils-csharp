@@ -76,7 +76,7 @@ internal static class IBForwardersExtensions {
 		}
 
 		public TA this[TA a, TA b] {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b];
+			[MethodImpl(MethodImplOptions.AggressiveInlining)]get => instance[a, b];
 			set => instance[a, b] = value;
 		}
 
