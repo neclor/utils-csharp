@@ -1,24 +1,8 @@
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 
 namespace Neclor.Utils.Generators;
 
 internal static class AccessibilityExtensions {
-	extension(Accessibility accessibility) {
-		public SyntaxTokenList GetAccessibilityModifiers()
-			=> SyntaxFactory.TokenList(
-				accessibility switch {
-					Accessibility.Private => [SyntaxFactory.Token(SyntaxKind.PrivateKeyword)],
-					Accessibility.ProtectedAndInternal => [SyntaxFactory.Token(SyntaxKind.PrivateKeyword), SyntaxFactory.Token(SyntaxKind.ProtectedKeyword)],
-					Accessibility.Protected => [SyntaxFactory.Token(SyntaxKind.ProtectedKeyword)],
-					Accessibility.Internal => [SyntaxFactory.Token(SyntaxKind.InternalKeyword)],
-					Accessibility.ProtectedOrInternal => [SyntaxFactory.Token(SyntaxKind.ProtectedKeyword), SyntaxFactory.Token(SyntaxKind.InternalKeyword)],
-					Accessibility.Public => [SyntaxFactory.Token(SyntaxKind.PublicKeyword)],
-					Accessibility.NotApplicable or _ => []
-				}
-			);
-	}
-
 	extension(INamedTypeSymbol type) {
 		public Accessibility GetEffectiveAccessibility() {
 			bool sawPrivate = false;

@@ -12,6 +12,14 @@ internal static class SymbolExtensions {
 				_ => []
 			};
 
+		public string? GetSignatureKey()
+			=> member switch {
+				IMethodSymbol { MethodKind: MethodKind.Ordinary } method => $"Method:{method.Name}:{method.TypeParameters.Length}:{method.Parameters.GetParameterSignatureKey()}",
+				IPropertySymbol { IsIndexer: true } indexer => $"Indexer:{indexer.Parameters.GetParameterSignatureKey()}",
+				IPropertySymbol property => $"Property:{property.Name}",
+				_ => null
+			};
+
 		public bool IsExplicitInterfaceImplementation()
 			=> member switch {
 				IMethodSymbol { ExplicitInterfaceImplementations.IsEmpty: false } => true,
@@ -22,7 +30,7 @@ internal static class SymbolExtensions {
 	}
 
 	extension(ImmutableArray<IParameterSymbol> parameters) {
-		public string GetParametersKey()
+		public string GetParameterSignatureKey()
 			=> string.Join(
 				",",
 				parameters.Select(static p
