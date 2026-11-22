@@ -5,11 +5,17 @@ charset = utf-8
 end_of_line = lf
 trim_trailing_whitespace = true
 insert_final_newline = true
+quote_type = double
 
 [*.md]
 trim_trailing_whitespace = false
 
-[*.{json,toml,yml,yaml,xml,csproj,sln,slnx}]
+[*.{yml,yaml,toml,xml,json}]
+indent_style = space
+indent_size = 2
+tab_width = 2
+
+[*.{xaml,csproj,slnx}]
 indent_style = space
 indent_size = 2
 tab_width = 2
@@ -329,7 +335,7 @@ csharp_style_allow_blank_lines_between_consecutive_braces_experimental = false:w
 dotnet_style_allow_statement_immediately_after_block_experimental = false:warning # IDE2003
 csharp_style_allow_blank_line_after_colon_in_constructor_initializer_experimental = false:warning # IDE2004
 csharp_style_allow_blank_line_after_token_in_conditional_expression_experimental = false:warning # IDE2005
-csharp_style_allow_blank_line_after_token_in_arrow_expression_clause_experimental = false:warning # IDE2006
+csharp_style_allow_blank_line_after_token_in_arrow_expression_clause_experimental = true:warning # IDE2006
 
 dotnet_diagnostic.IDE3000.severity = none # IDE3000 Implement with Copilot
 
@@ -662,7 +668,7 @@ resharper_csharp_keep_existing_expr_member_arrangement = true # resharper_csharp
 resharper_csharp_place_expr_method_on_single_line = if_owner_is_single_line
 resharper_csharp_place_expr_property_on_single_line = if_owner_is_single_line
 resharper_csharp_place_expr_accessor_on_single_line = if_owner_is_single_line
-resharper_csharp_wrap_before_arrow_with_expressions = true # csharp_style_allow_blank_line_after_token_in_arrow_expression_clause_experimental
+resharper_csharp_wrap_before_arrow_with_expressions = false # csharp_style_allow_blank_line_after_token_in_arrow_expression_clause_experimental
 
 ## Arrangement of type parameters, constraints, and base types
 resharper_csharp_place_type_constraints_on_same_line = true
