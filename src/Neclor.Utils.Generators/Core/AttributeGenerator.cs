@@ -7,14 +7,12 @@ namespace Neclor.Utils.Generators;
 internal abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel> : IIncrementalGenerator
 	where TAttribute : Attribute
 	where TDeclarationSyntax : MemberDeclarationSyntax
-	where TModel : class, IEquatable<TModel> {
+	where TModel : class, IEquatable<TModel> { // TODO: why TModel must be class?
 	public void Initialize(IncrementalGeneratorInitializationContext context) {
 		IncrementalValueProvider<bool> optionsOk = context.ParseOptionsProvider.Select(CheckParseOptions);
 
 		IncrementalValuesProvider<TModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
-#pragma warning disable IDE0370
 				typeof(TAttribute).FullName!,
-#pragma warning restore IDE0370
 				static (node, _) => node is TDeclarationSyntax,
 				Extract
 			)

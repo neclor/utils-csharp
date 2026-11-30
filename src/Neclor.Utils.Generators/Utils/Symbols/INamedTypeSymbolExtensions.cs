@@ -1,9 +1,21 @@
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Utils.Symbols;
 
-internal static class AccessibilityExtensions {
+internal static class INamedTypeSymbolExtensions {
 	extension(INamedTypeSymbol type) {
+		public ImmutableArray<INamedTypeSymbol> GetTypeChain() {
+			List<INamedTypeSymbol> chain = [];
+			for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType) {
+				chain.Insert(0, current);
+			}
+
+			return [.. chain];
+		}
+
+		public ImmutableArray<ITypeParameterSymbol> GetFullTypeParameters() => [.. type.GetTypeChain().SelectMany(static t => t.TypeParameters)];
+
 		public Accessibility GetEffectiveAccessibility() {
 			bool sawPrivate = false;
 			bool sawProtected = false;

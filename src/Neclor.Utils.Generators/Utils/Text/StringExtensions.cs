@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Utils.Text;
 
 internal static class StringExtensions {
 	extension(string name) {

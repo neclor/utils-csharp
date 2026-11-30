@@ -1,4 +1,6 @@
 using Microsoft.CodeAnalysis;
+using Neclor.Utils.Generators.Utils.Symbols;
+using Neclor.Utils.Generators.Utils.Text;
 
 namespace Neclor.Utils.Generators;
 

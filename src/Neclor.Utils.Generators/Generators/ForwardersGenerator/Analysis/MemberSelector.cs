@@ -1,4 +1,5 @@
 using Microsoft.CodeAnalysis;
+using Neclor.Utils.Generators.Utils.Symbols;
 
 namespace Neclor.Utils.Generators;
 
@@ -37,11 +38,11 @@ internal static class MemberSelector {
 
 	private static bool CanForward(ISymbol member) {
 		if (member.IsStatic || member.IsAbstract) return false;
-		if (ForwarderAccessibility.Of(member.DeclaredAccessibility) is null) return false;
+		if (ForwarderAccessibility.GetForwarderKeyword(member.DeclaredAccessibility) is null) return false;
 
 		return member switch {
 			IMethodSymbol { MethodKind: MethodKind.Ordinary } => true,
-			IPropertySymbol { RefKind: RefKind.None } property => ForwarderAccessibility.OfAccessors(property) is not (null, null),
+			IPropertySymbol { RefKind: RefKind.None } property => ForwarderAccessibility.GetAccessorKeywords(property) is not (null, null),
 			_ => false
 		};
 	}
