@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Xunit;
 
-namespace Neclor.Utils.Generators.Tests;
+namespace Neclor.Utils.Generators.Tests.Forwarders;
 
 public partial class ForwardersGeneratorTests {
 	private const string NestedTypesSource = """

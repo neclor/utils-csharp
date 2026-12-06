@@ -1,4 +1,4 @@
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Models;
 
 internal interface ICodeModel {
 	void Write(CodeWriter writer);

@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace Neclor.Utils.Generators.Tests;
+namespace Neclor.Utils.Generators.Tests.Forwarders;
 
 public partial class ForwardersGeneratorTests {
 	private const string DefaultValuesSource = """

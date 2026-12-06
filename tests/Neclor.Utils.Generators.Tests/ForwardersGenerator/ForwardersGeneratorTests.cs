@@ -4,7 +4,7 @@ using Neclor.Utils.Annotations;
 using Neclor.Utils.Generators.Forwarders;
 using Xunit;
 
-namespace Neclor.Utils.Generators.Tests;
+namespace Neclor.Utils.Generators.Tests.Forwarders;
 
 #pragma warning disable CA1515
 public partial class ForwardersGeneratorTests {
