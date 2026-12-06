@@ -66,9 +66,9 @@ Before:
 ```csharp
 MyFoo foo = new(42);
 
-int _ = foo.Bar;                 // error: Cannot resolve symbol 'Bar'
-foo[0] = 7;                      // error:
-foo.GetFoo();                    // error: Cannot resolve symbol 'GetFoo'
+int _ = foo.Bar;                 // Error CS1061 : 'MyFoo' does not contain a definition for 'Bar'
+foo[0] = 7;                      // Error CS0021 : Cannot apply indexing with [] to an expression of type 'MyFoo'
+foo.GetFoo();                    // Error CS1061 : 'MyFoo' does not contain a definition for 'GetFoo'
 ((IFoo<int>)foo).GetFoo();       // 42, only through a cast to the interface
 
 foo.CalculateFoo();              // "custom implementation"
