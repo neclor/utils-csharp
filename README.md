@@ -48,14 +48,16 @@ public interface IFoo<T> {
     }
 
     T GetFoo() => Foo;
+    
+    string CalculateFoo() => "default implementation";
 }
 ```
-
-Example, for the `IFoo<T>` interface declared below, and a class that implements only `Foo` property:
 
 ```csharp
 public class MyFoo(int foo) : IFoo<int> {
     public int Foo { get; set; } = foo;
+    
+    public string CalculateFoo() => "custom implementation";
 }
 ```
 
@@ -64,8 +66,13 @@ Before:
 ```csharp
 MyFoo foo = new(42);
 
-foo.GetFoo();              // error: Cannot resolve symbol 'GetFoo'
-((IFoo<int>)foo).GetFoo(); // 42, only through a cast to the interface
+int _ = foo.Bar;                 // error: Cannot resolve symbol 'Bar'
+foo[0] = 7;                      // error:
+foo.GetFoo();                    // error: Cannot resolve symbol 'GetFoo'
+((IFoo<int>)foo).GetFoo();       // 42, only through a cast to the interface
+
+foo.CalculateFoo();              // "custom implementation"
+((IFoo<int>)foo).CalculateFoo(); // "custom implementation"
 ```
 
 After:
@@ -73,10 +80,18 @@ After:
 ```csharp
 MyFoo foo = new(42);
 
-int _ = foo.Bar; // 42
-foo.GetFoo();    // 42
-foo[0] = 7;      // the indexer works too
+int _ = foo.Bar;                 // 42
+foo[0] = 7;                      // Foo = 7
+foo.GetFoo();                    // 7
+((IFoo<int>)foo).GetFoo();       // 7
+
+foo.CalculateFoo();              // "custom implementation"
+((IFoo<int>)foo).CalculateFoo(); // "custom implementation"
 ```
+
+A class can still provide its own, more optimized implementation of a member that the interface implements by default.
+A real instance member always wins over the generated extension member, so the class version is picked when the
+call is made on the class, and the interface dispatches to it as well:
 
 This generates a static extension class with an `extension` block:
 
@@ -93,6 +108,8 @@ public static partial class IFooForwardersExtensions {
         }
 
         public T GetFoo() => instance_.GetFoo();
+        
+        public string CalculateFoo() => instance_.CalculateFoo();
     }
 }
 ```
