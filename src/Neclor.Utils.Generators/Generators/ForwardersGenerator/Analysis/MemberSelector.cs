@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis;
-using Neclor.Utils.Generators.Utils.Symbols;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Forwarders;
 
 internal static class MemberSelector {
 	public static List<ISymbol> Select(INamedTypeSymbol interfaceSymbol, CancellationToken cancellationToken) {
@@ -33,17 +32,15 @@ internal static class MemberSelector {
 
 		return [.. Sort(properties), .. Sort(indexers), .. Sort(methods)];
 
-		static IEnumerable<ISymbol> Sort(List<ISymbol> members) => members.OrderBy(static member => member.GetSignatureKey(), StringComparer.Ordinal);
+		static IEnumerable<ISymbol> Sort(IEnumerable<ISymbol> members) => members.OrderBy(static member => member.GetSignatureKey(), StringComparer.Ordinal);
 	}
 
-	private static bool CanForward(ISymbol member) {
-		if (member.IsStatic || member.IsAbstract) return false;
-		if (ForwarderAccessibility.GetForwarderKeyword(member.DeclaredAccessibility) is null) return false;
-
-		return member switch {
+	private static bool CanForward(ISymbol member) =>
+		member is { IsStatic: false, IsAbstract: false }
+		&& ForwarderAccessibility.ForForwarder(member.DeclaredAccessibility) is not null
+		&& member switch {
 			IMethodSymbol { MethodKind: MethodKind.Ordinary } => true,
-			IPropertySymbol { RefKind: RefKind.None } property => ForwarderAccessibility.GetAccessorKeywords(property) is not (null, null),
+			IPropertySymbol property => ForwarderAccessibility.ForAccessors(property) is not (null, null),
 			_ => false
 		};
-	}
 }

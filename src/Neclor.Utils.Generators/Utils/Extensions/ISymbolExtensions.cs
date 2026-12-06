@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace Neclor.Utils.Generators.Utils.Symbols;
+namespace Neclor.Utils.Generators;
 
 internal static class ISymbolExtensions {
 	extension(ISymbol member) {
@@ -24,12 +24,6 @@ internal static class ISymbolExtensions {
 			IEventSymbol { ExplicitInterfaceImplementations.IsEmpty: false } => true,
 			_ => false
 		};
-
-		// " where T : class" for every type parameter of the symbol, or an empty string.
-		public string ToConstraintsText() {
-			string signature = member.ToDisplayString(SymbolFormats.Signature);
-			return member.ToDisplayString(SymbolFormats.SignatureWithConstraints).Substring(signature.Length);
-		}
 	}
 
 	extension(ImmutableArray<IParameterSymbol> parameters) {

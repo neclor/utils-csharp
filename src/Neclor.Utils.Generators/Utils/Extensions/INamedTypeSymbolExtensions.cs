@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 
-namespace Neclor.Utils.Generators.Utils.Symbols;
+namespace Neclor.Utils.Generators;
 
 internal static class INamedTypeSymbolExtensions {
 	extension(INamedTypeSymbol type) {

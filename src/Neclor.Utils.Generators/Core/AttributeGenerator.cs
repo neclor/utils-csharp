@@ -7,7 +7,7 @@ namespace Neclor.Utils.Generators;
 internal abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel> : IIncrementalGenerator
 	where TAttribute : Attribute
 	where TDeclarationSyntax : MemberDeclarationSyntax
-	where TModel : class, IEquatable<TModel> { // TODO: why TModel must be class?
+	where TModel : class, IEquatable<TModel> {
 	public void Initialize(IncrementalGeneratorInitializationContext context) {
 		IncrementalValueProvider<bool> optionsOk = context.ParseOptionsProvider.Select(CheckParseOptions);
 

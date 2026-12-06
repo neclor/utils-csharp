@@ -1,101 +1,106 @@
-using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
-using Neclor.Utils.Generators.Utils.Collections;
-using Neclor.Utils.Generators.Utils.Symbols;
+using Neclor.Utils.Generators.Collections;
+using Neclor.Utils.Generators.Models;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Forwarders;
 
 internal static class ForwarderModelFactory {
+	private static readonly AttributeModel _inliningAttribute = new(
+		TypeRefModel.Named("System.Runtime.CompilerServices", "MethodImpl"),
+		"global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining"
+	);
+
 	public static FileModel? Create(INamedTypeSymbol interfaceSymbol, CancellationToken cancellationToken) {
-		if (ForwarderAccessibility.GetForwarderAccessibility(interfaceSymbol.GetEffectiveAccessibility()) is not { } classAccessibility) return null;
+		if (ForwarderAccessibility.ForForwarder(interfaceSymbol.GetEffectiveAccessibility()) is not { } classAccessibility) return null;
 
 		List<ISymbol> members = MemberSelector.Select(interfaceSymbol, cancellationToken);
 		if (members.Count == 0) return null;
 
 		string receiver = ForwarderNames.ChooseReceiverName(members);
 		ExtensionModel extension = new(
-			TypeParameters: CreateTypeParameterList(interfaceSymbol.GetFullTypeParameters()),
-			ReceiverType: interfaceSymbol.ToFullName(),
-			ReceiverName: receiver,
-			Constraints: string.Concat(interfaceSymbol.GetTypeChain().Select(static t => t.ToConstraintsText())),
-			Members: members.Select(m => CreateMember(m, receiver)).ToEquatableArray()
+			new(interfaceSymbol.ToTypeRefModel(), receiver),
+			[.. interfaceSymbol.GetFullTypeParameters().Select(static p => p.ToTypeParameterModel() with { Variance = VarianceKind.None })],
+			[.. members.Select(m => CreateMember(m, receiver))]
 		);
 
-		ClassModel extensionsClass = new(
-			Accessibility: classAccessibility,
-			IsPartial: true,
-			Name: ForwarderNames.GetClassName(interfaceSymbol),
-			Members: new([extension]),
-			Kind: ClassKind.StaticClass
+		TypeModel extensionsClass = new(
+			new ClassKindModel(ClassModifier.Static),
+			new(ForwarderNames.GetClassName(interfaceSymbol)),
+			classAccessibility,
+			true,
+			Members: [extension]
 		);
 
 		return new(
-			FileName: ForwarderNames.GetFileName(interfaceSymbol),
-			Namespace: interfaceSymbol.ContainingNamespace.IsGlobalNamespace ? null : interfaceSymbol.ContainingNamespace.ToDisplayString(),
-			Usings: new(["System.Runtime.CompilerServices"]),
-			Members: new([extensionsClass])
+			ForwarderNames.GetFileName(interfaceSymbol),
+			interfaceSymbol.ContainingNamespace.IsGlobalNamespace ? null : interfaceSymbol.ContainingNamespace.ToDisplayString(),
+			Members: [extensionsClass]
 		);
 	}
 
-	private static ICodeModel CreateMember(ISymbol member, string receiver)
-		=> member switch {
-			IMethodSymbol method => CreateMethod(method, receiver),
-			IPropertySymbol { IsIndexer: true } indexer => CreateIndexer(indexer, receiver),
-			IPropertySymbol property => CreateProperty(property, receiver),
-			_ => throw new InvalidOperationException($"Unsupported member kind: {member.Kind}")
-		};
+	private static MemberModel CreateMember(ISymbol member, string receiver) => member switch {
+		IMethodSymbol method => CreateMethod(method, receiver),
+		IPropertySymbol { IsIndexer: true } indexer => CreateIndexer(indexer, receiver),
+		IPropertySymbol property => CreateProperty(property, receiver),
+		_ => throw new InvalidOperationException($"Unsupported member kind: {member.Kind}")
+	};
 
-	private static MethodModel CreateMethod(IMethodSymbol method, string receiver)
-		=> new(
-			ForwarderAccessibility.GetForwarderKeyword(method.DeclaredAccessibility)!,
-			method.ToDisplayString(SymbolFormats.Signature),
-			method.ToDisplayString(SymbolFormats.Name),
-			method.ReturnsByRef || method.ReturnsByRefReadonly,
-			method.ToConstraintsText(),
-			CreateParameters(method.Parameters),
-			receiver
-		);
-
-	private static PropertyModel CreateProperty(IPropertySymbol property, string receiver) {
-		(string accessibility, string? getter, string? setter) = GetAccessibility(property);
+	private static MemberModel CreateMethod(IMethodSymbol method, string receiver) {
+		DeclarationNameModel name = method.ToDeclarationNameModel();
+		EquatableArray<ParameterModel> parameters = method.Parameters.ToParameterModels();
+		string call = $"{receiver}.{name}({parameters.ToArgumentsText()})";
 
 		return new(
-			accessibility,
-			property.ToDisplayString(SymbolFormats.Signature),
-			property.ToDisplayString(SymbolFormats.Name),
-			getter,
-			setter,
-			receiver
+			method.ReturnType.ToTypeRefModel(),
+			new MethodKindModel(name, new ExpressionBodyModel(call, method.RefKind != RefKind.None), parameters),
+			ForwarderAccessibility.ForMember(method),
+			ReturnRefKind: method.RefKind,
+			Attributes: [_inliningAttribute]
 		);
 	}
 
-	private static IndexerModel CreateIndexer(IPropertySymbol indexer, string receiver) {
-		(string accessibility, string? getter, string? setter) = GetAccessibility(indexer);
-
-		return new(
-			accessibility,
-			indexer.ToDisplayString(SymbolFormats.Signature),
-			CreateParameters(indexer.Parameters),
-			getter,
-			setter,
-			receiver
-		);
+	private static MemberModel CreateProperty(IPropertySymbol property, string receiver) {
+		(GetterModel? getter, SetterModel? setter) = CreateAccessors(property, $"{receiver}.{property.Name.ToIdentifier()}");
+		return CreatePropertyLike(property, new PropertyKindModel(property.Name, getter, setter));
 	}
 
-	// The accessibility of a property or an indexer and the modifiers of its accessors.
-	private static (string Accessibility, string? GetterModifier, string? SetterModifier) GetAccessibility(IPropertySymbol property) {
-		string accessibility = ForwarderAccessibility.GetForwarderKeyword(property.DeclaredAccessibility)!;
-		(string? get, string? set) = ForwarderAccessibility.GetAccessorKeywords(property);
-
-		return (accessibility, GetAccessorModifier(get, accessibility), GetAccessorModifier(set, accessibility));
+	private static MemberModel CreateIndexer(IPropertySymbol indexer, string receiver) {
+		EquatableArray<ParameterModel> parameters = indexer.Parameters.ToParameterModels();
+		(GetterModel? getter, SetterModel? setter) = CreateAccessors(indexer, $"{receiver}[{parameters.ToArgumentsText()}]");
+		return CreatePropertyLike(indexer, new IndexerKindModel(parameters, getter, setter));
 	}
 
-	private static string? GetAccessorModifier(string? accessorAccessibility, string memberAccessibility)
-		=> accessorAccessibility is null ? null : accessorAccessibility == memberAccessibility ? "" : accessorAccessibility + " ";
+	private static (GetterModel? Getter, SetterModel? Setter) CreateAccessors(IPropertySymbol property, string target) {
+		Accessibility memberAccessibility = ForwarderAccessibility.ForMember(property);
+		(Accessibility? getterAccessibility, Accessibility? setterAccessibility) = ForwarderAccessibility.ForAccessors(property);
 
-	private static string CreateTypeParameterList(ImmutableArray<ITypeParameterSymbol> typeParameters)
-		=> typeParameters.IsEmpty ? "" : $"<{string.Join(", ", typeParameters.Select(static tp => tp.ToDisplayString(SymbolFormats.Name)))}>";
+		GetterModel? getter = getterAccessibility is { } getterValue
+			? new(
+				new ExpressionBodyModel(target, property.RefKind != RefKind.None),
+				OwnAccessibility(getterValue),
+				[_inliningAttribute]
+			)
+			: null;
 
-	private static EquatableArray<ParameterModel> CreateParameters(IEnumerable<IParameterSymbol> parameters)
-		=> parameters.Select(static p => new ParameterModel(p.ToDeclarationText(), p.ToArgumentText())).ToEquatableArray();
+		SetterModel? setter = setterAccessibility is { } setterValue
+			? new(
+				new ExpressionBodyModel($"{target} = value"),
+				Accessibility: OwnAccessibility(setterValue),
+				Attributes: [_inliningAttribute]
+			)
+			: null;
+
+		return (getter, setter);
+
+		Accessibility OwnAccessibility(Accessibility accessor) => accessor == memberAccessibility
+			? Accessibility.NotApplicable
+			: accessor;
+	}
+
+	private static MemberModel CreatePropertyLike(IPropertySymbol property, MemberKindModel kind) => new(
+		property.Type.ToTypeRefModel(),
+		kind,
+		ForwarderAccessibility.ForMember(property),
+		ReturnRefKind: property.RefKind
+	);
 }

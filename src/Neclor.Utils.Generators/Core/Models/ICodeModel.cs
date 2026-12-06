@@ -1,5 +1,3 @@
-using Neclor.Utils.Generators.Utils.Text;
-
 namespace Neclor.Utils.Generators;
 
 internal interface ICodeModel {
@@ -7,11 +5,13 @@ internal interface ICodeModel {
 }
 
 internal static class ICodeModelExtensions {
-	extension(IReadOnlyList<ICodeModel> models) {
+	extension(IReadOnlyCollection<ICodeModel> models) {
 		public void WriteAll(CodeWriter writer) {
-			for (int i = 0; i < models.Count; i++) {
-				if (i > 0) writer.Line();
-				models[i].Write(writer);
+			bool first = true;
+			foreach (ICodeModel model in models) {
+				if (!first) writer.Line();
+				first = false;
+				model.Write(writer);
 			}
 		}
 	}

@@ -1,14 +1,12 @@
-using Neclor.Utils.Generators.Utils.Collections;
-using Neclor.Utils.Generators.Utils.Text;
+using Neclor.Utils.Generators.Collections;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Models;
 
-// A generated file. ToString() returns its text: every model writes itself and then its children.
 internal sealed record FileModel(
 	string FileName,
-	string? Namespace,
-	EquatableArray<string> Usings,
-	EquatableArray<ICodeModel> Members
+	string? Namespace = null,
+	EquatableArray<string> Usings = default,
+	EquatableArray<ICodeModel> Members = default
 ) {
 	public override string ToString() {
 		using CodeWriter writer = new();

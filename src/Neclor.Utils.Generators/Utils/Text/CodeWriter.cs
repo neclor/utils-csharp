@@ -1,7 +1,7 @@
 using System.CodeDom.Compiler;
 using System.Globalization;
 
-namespace Neclor.Utils.Generators.Utils.Text;
+namespace Neclor.Utils.Generators;
 
 internal sealed class CodeWriter : IDisposable {
 	private readonly IndentedTextWriter _writer = new(new StringWriter(CultureInfo.InvariantCulture), "\t") { NewLine = "\n" };
@@ -13,8 +13,13 @@ internal sealed class CodeWriter : IDisposable {
 		return this;
 	}
 
-	public BlockScope Block(string header) {
-		Line(header + " {");
+	public CodeWriter Write(string text = "") {
+		_writer.Write(text);
+		return this;
+	}
+
+	public BlockScope Block(string header = "") {
+		Write(header).Line(" {");
 		_writer.Indent++;
 		return new(this);
 	}

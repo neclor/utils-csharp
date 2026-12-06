@@ -1,6 +1,3 @@
-﻿using System.Numerics;
-using System.Runtime.CompilerServices;
-
 namespace Neclor.Utils.Generators.Tests;
 
 public partial class ForwardersGeneratorTests {
@@ -9,122 +6,72 @@ public partial class ForwardersGeneratorTests {
 		#nullable enable
 		#pragma warning disable
 
-		using System.Runtime.CompilerServices;
-
 		namespace TestNamespace;
 
-		internal static partial class IBForwardersExtensions {
+		internal static partial class IB3ForwardersExtensions {
 			extension<TB, TA, TO>(global::TestNamespace.IB<TB, TA, TO> instance) where TB : global::System.Numerics.INumber<TB> where TA : global::System.Numerics.INumber<TA> {
 				public TA AImplementedProperty {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance.AImplementedProperty;
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					set => instance.AImplementedProperty = value;
 				}
 
 				public TA AOverrideProperty {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance.AOverrideProperty;
 				}
 
 				public TA ARewriteProperty {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance.ARewriteProperty;
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					set => instance.ARewriteProperty = value;
 				}
 
 				public TB BImplementedProperty {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance.BImplementedProperty;
 				}
 
 				public TA this[TA a, TA b] {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance[a, b];
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					set => instance[a, b] = value;
 				}
 
 				public TA this[TA a, TA b, TA c] {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance[a, b, c];
 				}
 
 				public TA this[TA a, TA b, TA c, TA d] {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance[a, b, c, d];
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					set => instance[a, b, c, d] = value;
 				}
 
 				public TB this[TB a, TB b] {
-					[MethodImpl(MethodImplOptions.AggressiveInlining)]
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					get => instance[a, b];
+					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					set => instance[a, b] = value;
 				}
 
-				[MethodImpl(MethodImplOptions.AggressiveInlining)]
+				[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 				public TNew AImplemented<TNew>(TA a, int b = 1) where TNew : global::System.Numerics.INumber<TNew> => instance.AImplemented<TNew>(a, b);
 
-				[MethodImpl(MethodImplOptions.AggressiveInlining)]
+				[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 				internal TNew AOverride<TNew>(TA a) where TNew : global::System.Numerics.INumber<TNew> => instance.AOverride<TNew>(a);
 
-				[MethodImpl(MethodImplOptions.AggressiveInlining)]
+				[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 				public TNew ARewrite<TNew>(TA a) where TNew : global::System.Numerics.INumber<TNew> => instance.ARewrite<TNew>(a);
 
-				[MethodImpl(MethodImplOptions.AggressiveInlining)]
+				[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 				public TNew BImplemented<TNew>(TB a, int b = 1) where TNew : global::System.Numerics.INumber<TNew> => instance.BImplemented<TNew>(a, b);
 			}
 		}
 		""";
-}
-
-internal static class IBForwardersExtensions {
-	extension<TB, TA, TO>(IB<TB, TA, TO> instance) where TB : INumber<TB> where TA : INumber<TA> {
-		public TA AImplementedProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.AImplementedProperty;
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] set => instance.AImplementedProperty = value;
-		}
-
-		public TA AOverrideProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.AOverrideProperty;
-		}
-
-		public TA ARewriteProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.ARewriteProperty;
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] set => instance.ARewriteProperty = value;
-		}
-
-		public TB BImplementedProperty {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance.BImplementedProperty;
-		}
-
-		public TA this[TA a, TA b] {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)]get => instance[a, b];
-			set => instance[a, b] = value;
-		}
-
-		public TA this[TA a, TA b, TA c] {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b, c];
-		}
-
-		public TA this[TA a, TA b, TA c, TA d] {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b, c, d];
-			set => instance[a, b, c, d] = value;
-		}
-
-		public TB this[TB a, TB b] {
-			[MethodImpl(MethodImplOptions.AggressiveInlining)] get => instance[a, b];
-			set => instance[a, b] = value;
-		}
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public TNew AImplemented<TNew>(TA a, int b = 1) where TNew : INumber<TNew> => instance.AImplemented<TNew>(a, b);
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		internal TNew AOverride<TNew>(TA a) where TNew : INumber<TNew> => instance.AOverride<TNew>(a);
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public TNew ARewrite<TNew>(TA a) where TNew : INumber<TNew> => instance.ARewrite<TNew>(a);
-
-		[MethodImpl(MethodImplOptions.AggressiveInlining)]
-		public TNew BImplemented<TNew>(TB a, int b = 1) where TNew : INumber<TNew> => instance.BImplemented<TNew>(a, b);
-	}
 }

@@ -1,13 +1,12 @@
 using Microsoft.CodeAnalysis;
-using Neclor.Utils.Generators.Utils.Symbols;
-using Neclor.Utils.Generators.Utils.Text;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Forwarders;
 
 internal static class ForwarderNames {
 	private const string ClassNameSuffix = "ForwardersExtensions";
 
-	public static string GetClassName(INamedTypeSymbol type) => string.Concat(type.GetTypeChain().Select(static t => t.Name)) + ClassNameSuffix;
+	public static string GetClassName(INamedTypeSymbol type)
+		=> string.Join("_", type.GetTypeChain().Select(static t => t.Arity == 0 ? t.Name : $"{t.Name}{t.Arity}")) + ClassNameSuffix;
 
 	public static string GetFileName(INamedTypeSymbol type) {
 		string ns = type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString();

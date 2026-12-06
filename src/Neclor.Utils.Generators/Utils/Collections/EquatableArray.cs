@@ -1,7 +1,9 @@
 using System.Collections;
+using System.Runtime.CompilerServices;
 
-namespace Neclor.Utils.Generators.Utils.Collections;
+namespace Neclor.Utils.Generators.Collections;
 
+[CollectionBuilder(typeof(EquatableArray), nameof(EquatableArray.Create))]
 internal readonly struct EquatableArray<T>(IEnumerable<T> items) : IEquatable<EquatableArray<T>>, IReadOnlyList<T> {
 	public int Count => Items.Length;
 
@@ -32,8 +34,12 @@ internal readonly struct EquatableArray<T>(IEnumerable<T> items) : IEquatable<Eq
 	public static bool operator !=(EquatableArray<T> left, EquatableArray<T> right) => !left.Equals(right);
 }
 
+internal static class EquatableArray {
+	public static EquatableArray<T> Create<T>(ReadOnlySpan<T> items) => new([.. items]);
+}
+
 internal static class EquatableArrayExtensions {
 	extension<T>(IEnumerable<T> source) {
-		public EquatableArray<T> ToEquatableArray() => new(source);
+		public EquatableArray<T> ToEquatableArray() => [.. source];
 	}
 }

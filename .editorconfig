@@ -502,7 +502,7 @@ resharper_csharp_parentheses_group_non_obvious_operations = arithmetic,relationa
 resharper_csharp_parentheses_same_type_operations = false
 
 ## Braces
-resharper_csharp_braces_for_ifelse = required_for_multiline_statement # csharp_prefer_braces
+resharper_csharp_braces_for_ifelse = required_for_multiline # csharp_prefer_braces
 resharper_csharp_braces_for_for = required_for_multiline_statement
 resharper_csharp_braces_for_foreach = required_for_multiline_statement
 resharper_csharp_braces_for_while = required_for_multiline_statement

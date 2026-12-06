@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Neclor.Utils.Generators.Forwarders;
 using Xunit;
 
 namespace Neclor.Utils.Generators.Tests;

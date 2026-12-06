@@ -1,12 +1,11 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Neclor.Utils.Generators.Utils.Text;
 
-namespace Neclor.Utils.Generators.Utils.Symbols;
+namespace Neclor.Utils.Generators;
 
 internal static class ITypeSymbolExtensions {
 	extension(ITypeSymbol type) {
-		public string ToFullName() => type.ToDisplayString(SymbolFormats.FullName);
+		public string ToFullName() => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
 
 		public string ToDefaultValueCode(object? value) {
 			if (value is null) return "default";

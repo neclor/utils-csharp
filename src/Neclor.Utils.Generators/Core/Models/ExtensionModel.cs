@@ -1,18 +1,17 @@
-using Neclor.Utils.Generators.Utils.Collections;
-using Neclor.Utils.Generators.Utils.Text;
+using Neclor.Utils.Generators.Collections;
+using Neclor.Utils.Generators.Models;
 
-namespace Neclor.Utils.Generators;
+namespace Neclor.Utils.Generators.Models;
 
-// An "extension(ReceiverType ReceiverName)" block with any content.
 internal sealed record ExtensionModel(
-	string TypeParameters,
-	string ReceiverType,
-	string ReceiverName,
-	string Constraints,
-	EquatableArray<ICodeModel> Members
+	ParameterModel Receiver,
+	EquatableArray<TypeParameterModel> TypeParameters = default,
+	EquatableArray<ICodeModel> Members = default
 ) : ICodeModel {
+	private DeclarationNameModel Name => new("extension", TypeParameters);
+
 	public void Write(CodeWriter writer) {
-		using (writer.Block($"extension{TypeParameters}({ReceiverType} {ReceiverName}){Constraints}")) {
+		using (writer.Block($"{Name}({Receiver.Declaration}){Name.ConstraintClausesText}")) {
 			Members.WriteAll(writer);
 		}
 	}
