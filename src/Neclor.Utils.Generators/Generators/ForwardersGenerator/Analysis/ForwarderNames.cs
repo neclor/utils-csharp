@@ -17,7 +17,7 @@ internal static class ForwarderNames {
 	public static string ChooseReceiverName(IEnumerable<ISymbol> members) {
 		HashSet<string> usedNames = [.. members.SelectMany(static m => m.GetParameters()).Select(static p => p.Name)];
 
-		string name = "instance";
+		string name = "instance_";
 		while (usedNames.Contains(name)) {
 			name += "_";
 		}

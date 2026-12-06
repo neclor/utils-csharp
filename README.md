@@ -25,11 +25,11 @@ Utils, extensions, generators.
 
 #### GenerateForwarders
 
-Requires C# 15 or later, since the generated code relies on `extension` blocks.
-
 Generates a static extension class that forwards each interface member with a default implementation.
 Normally a default implementation is only visible through the interface type; this makes it visible on any
 implementing class directly, while a class can still override it.
+
+Requires C# 15 or later, since the generated code relies on `extension` blocks.
 
 Mark an interface with `[GenerateForwarders]`:
 
@@ -38,29 +38,61 @@ using Neclor.Utils.Annotations;
 
 [GenerateForwarders]
 public interface IFoo<T> {
-    T Number { get; set; }
-    
-    T Num => Number;
+    T Foo { get; set; }
 
+    T Bar => Foo;
+    
     T this[int index] {
-        get => Number;
-        set => Number = value;
+        get => Foo;
+        set => Foo = value;
     }
 
-    T GetNumber() => Number + Number;
+    T GetFoo() => Foo;
 }
+```
+
+Example, for the `IFoo<T>` interface declared below, and a class that implements only `Foo` property:
+
+```csharp
+public class MyFoo(int foo) : IFoo<int> {
+    public int Foo { get; set; } = foo;
+}
+```
+
+Before:
+
+```csharp
+MyFoo foo = new(42);
+
+foo.GetFoo();              // error: Cannot resolve symbol 'GetFoo'
+((IFoo<int>)foo).GetFoo(); // 42, only through a cast to the interface
+```
+
+After:
+
+```csharp
+MyFoo foo = new(42);
+
+int _ = foo.Bar; // 42
+foo.GetFoo();    // 42
+foo[0] = 7;      // the indexer works too
 ```
 
 This generates a static extension class with an `extension` block:
 
 ```csharp
-public static partial class FooForwardersExtensions {
-    extension<T>(IFoo<T> self) {
-        public T Num { get => self.Num; }
+public static partial class IFooForwardersExtensions {
+    extension<T>(IFoo<T> instance_) {
+        public T Bar {
+			get => instance_.Bar;
+		}
 
-        public T this[int index] { get => self[index]; set => self[index] = value; }
+        public T this[int index] {
+            get => instance_[index];
+            set => instance_[index] = value;
+        }
 
-        public T GetNumber() => self.GetNumber();
+        public T GetFoo() => instance_.GetFoo();
     }
 }
 ```
