@@ -22,7 +22,7 @@
     <Version>1.0.2</Version>
     <Title>Neclor.Utils</Title>
     <Authors>neclor</Authors>
-    <Description>Utils, extensions classes, generators</Description>
+    <Description>Utils, extensions, generators</Description>
     <Copyright>neclor</Copyright>
 
     <PackageProjectUrl>https://github.com/neclor/utils-csharp</PackageProjectUrl>
