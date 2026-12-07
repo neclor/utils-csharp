@@ -19,7 +19,7 @@
     <RootNamespace>Neclor.Utils</RootNamespace>
 
     <PackageId>Neclor.Utils</PackageId>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Title>Neclor.Utils</Title>
     <Authors>neclor</Authors>
     <Description>Utils, extensions classes, generators</Description>
@@ -29,8 +29,8 @@
     <RepositoryUrl>https://github.com/neclor/utils-csharp</RepositoryUrl>
     <PackageTags>utils generator</PackageTags>
 
-    <AssemblyVersion>1.0.1</AssemblyVersion>
-    <FileVersion>1.0.1</FileVersion>
+    <AssemblyVersion>1.0.2</AssemblyVersion>
+    <FileVersion>1.0.2</FileVersion>
 
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

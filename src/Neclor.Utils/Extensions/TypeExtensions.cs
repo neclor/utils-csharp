@@ -1,10 +1,7 @@
 namespace Neclor.Utils;
 
 public static class TypeExtensions {
-#pragma warning disable CA1034
 	extension(Type type) {
-#pragma warning restore CA1034
-
 		public Type[] GetAllTypes() => [type, .. type.GetBaseTypes(), .. type.GetInterfaces()];
 
 		public Type[] GetBaseTypes() {

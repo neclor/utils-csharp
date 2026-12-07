@@ -3,10 +3,7 @@
 namespace Neclor.Utils;
 
 public static class EnumerableExtensions {
-#pragma warning disable CA1034
 	extension<T>(IEnumerable<T> source) {
-#pragma warning restore CA1034
-
 		public bool TryFirst([MaybeNullWhen(false)] out T value) {
 			foreach (T item in source) {
 				value = item;
