@@ -72,6 +72,27 @@ public partial class ForwardersGeneratorTests {
 	}
 
 	[Fact]
+	public void ReportsMembersThatCannotBeForwarded() {
+		GeneratorDriverRunResult result = RunExternal("""
+			using Neclor.Utils.Annotations;
+
+			[assembly: ForwardersFor(typeof(IWithEvent))]
+
+			public interface IWithEvent {
+				int Value => 0;
+
+				event System.EventHandler Changed;
+			}
+			""");
+
+		// The event is skipped, the property is still forwarded.
+		Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+		Assert.Equal("NRFWDGEN004", diagnostic.Id);
+		Assert.Contains("Changed", diagnostic.GetMessage(), StringComparison.Ordinal);
+		Assert.Single(result.GeneratedTrees);
+	}
+
+	[Fact]
 	public void ReportsInterfaceThatIsAlreadyMarked() {
 		CompileResult result = Compile("""
 			using Neclor.Utils.Annotations;

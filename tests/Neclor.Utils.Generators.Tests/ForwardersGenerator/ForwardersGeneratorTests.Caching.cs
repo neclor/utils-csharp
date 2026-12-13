@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using System.Runtime.CompilerServices;
 using Neclor.Utils.Generators.Forwarders;
 using Xunit;
 
@@ -57,6 +58,11 @@ public partial class ForwardersGeneratorTests {
 		driver = driver.RunGenerators(compilation);
 		driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(compilation.SyntaxTrees[0], CSharpSyntaxTree.ParseText(second, _parseOptions)));
 
-		return driver.GetRunResult().Results.Single().TrackedOutputSteps.Values.SelectMany(static steps => steps).SelectMany(static step => step.Outputs).Single().Reason;
+		// Only the output that adds the file: the one that reports the language version adds nothing.
+		return driver.GetRunResult().Results.Single().TrackedOutputSteps.Values
+			.SelectMany(static steps => steps)
+			.SelectMany(static step => step.Outputs)
+			.Single(static output => output.Value is ITuple { Length: > 0 } tuple && tuple[0] is System.Collections.IEnumerable sources && sources.Cast<object>().Any())
+			.Reason;
 	}
 }

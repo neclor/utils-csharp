@@ -27,7 +27,8 @@ public partial class ForwardersGeneratorTests {
 
 		// They are for this assembly only; a public class in System would be part of its API and clash with the same class of another assembly.
 		AssertNoDiagnostics(result.InGenerated);
-		Assert.Contains("internal static partial class IDisposable_0ForwardersExtensions", result.Generated, StringComparison.Ordinal);
+		// The name of the assembly is part of the class name, so the same interface forwarded by another assembly gives another class.
+		Assert.Matches(@"internal static partial class IDisposable_0ForwardersExtensions_\w+", result.Generated);
 		Assert.DoesNotContain("public static partial class", result.Generated, StringComparison.Ordinal);
 	}
 

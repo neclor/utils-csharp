@@ -143,6 +143,68 @@ public partial class ForwardersGeneratorTests {
 	}
 
 	[Fact]
+	public void ForwardersKeepAttributeArgumentsThatAreNullOrArrays() {
+		CompileResult result = Compile("""
+			using System;
+			using System.Diagnostics.CodeAnalysis;
+			using Neclor.Utils.Annotations;
+
+			[GenerateForwarders]
+			public interface IFoo {
+				[Obsolete(null)]
+				int Old() => 0;
+
+				int Pattern([StringSyntax("Regex", "a", 1)] string text) => 0;
+
+				int Empty([StringSyntax("Regex")] string text) => 0;
+			}
+			""");
+
+		AssertNoDiagnostics(result.InGenerated);
+		Assert.Contains("ObsoleteAttribute(null)", result.Generated, StringComparison.Ordinal);
+		Assert.Contains("StringSyntaxAttribute(\"Regex\", new object?[] { \"a\", 1 })", result.Generated, StringComparison.Ordinal);
+		Assert.Contains("[global::System.Diagnostics.CodeAnalysis.StringSyntaxAttribute(\"Regex\")] string text", result.Generated, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void ForwardersKeepInterpolatedStringHandlerArguments() {
+		CompileResult result = Compile("""
+			using System.Runtime.CompilerServices;
+			using Neclor.Utils.Annotations;
+
+			[GenerateForwarders]
+			public interface ILog {
+				void WriteAt(int level, [InterpolatedStringHandlerArgument("level")] LogHandler handler) { }
+
+				// The handler wants the interface itself, which an extension cannot give it: this one is left out and reported.
+				void Write([InterpolatedStringHandlerArgument("")] LogHandler handler) { }
+			}
+
+			[InterpolatedStringHandler]
+			public ref struct LogHandler {
+				public LogHandler(int literalLength, int formattedCount, int level) { }
+
+				public LogHandler(int literalLength, int formattedCount, ILog log) { }
+
+				public void AppendLiteral(string text) { }
+
+				public void AppendFormatted<T>(T value) { }
+			}
+
+			public class Impl : ILog { }
+
+			public static class Use {
+				public static void Call(Impl impl, int value) => impl.WriteAt(1, $"value {value}");
+			}
+			""");
+
+		AssertNoDiagnostics(result.InGenerated);
+		Assert.Contains("InterpolatedStringHandlerArgumentAttribute(\"level\")", result.Generated, StringComparison.Ordinal);
+		Assert.DoesNotContain(" Write(", result.Generated, StringComparison.Ordinal);
+		Assert.Equal(["NRFWDGEN004"], result.InSource.Select(static d => d.Id));
+	}
+
+	[Fact]
 	public void ForwardersKeepObsoleteMarks() {
 		CompileResult result = Compile("""
 			using System;
