@@ -23,6 +23,7 @@ internal static class ForwardedAttributes {
 
 		"System.Runtime.CompilerServices.EnumeratorCancellationAttribute",
 		"System.Runtime.CompilerServices.OverloadResolutionPriorityAttribute",
+		"System.Runtime.CompilerServices.InterpolatedStringHandlerArgumentAttribute",
 
 		"System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute",
 		"System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute",
@@ -93,8 +94,21 @@ internal static class ForwardedAttributes {
 	}
 
 	private static string? ToText(TypedConstant argument) => argument switch {
+		{ Kind: not TypedConstantKind.Error, IsNull: true } => "null",
 		{ Kind: TypedConstantKind.Primitive, Value: { } value } => SymbolDisplay.FormatPrimitive(value, true, false),
 		{ Kind: TypedConstantKind.Enum, Type: { } type, Value: { } value } => $"({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({SymbolDisplay.FormatPrimitive(value, false, false)})",
+		{ Kind: TypedConstantKind.Array, Type: IArrayTypeSymbol array } => ToArrayText(array, argument.Values),
 		_ => null
 	};
+
+	private static string? ToArrayText(IArrayTypeSymbol array, ImmutableArray<TypedConstant> items) {
+		List<string> texts = [];
+		foreach (TypedConstant item in items) {
+			if (ToText(item) is not { } text) return null;
+
+			texts.Add(text);
+		}
+
+		return $"new {array.ElementType.ToFullName()}[] {{ {string.Join(", ", texts)} }}";
+	}
 }
