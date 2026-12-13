@@ -5,6 +5,13 @@ namespace Neclor.Utils.Generators;
 
 internal static class TypeSymbolExtensions {
 	extension(ITypeSymbol type) {
+		public bool IsUnsafe() => type switch {
+			IPointerTypeSymbol or IFunctionPointerTypeSymbol => true,
+			IArrayTypeSymbol array => array.ElementType.IsUnsafe(),
+			INamedTypeSymbol named => named.TypeArguments.Any(static argument => argument.IsUnsafe()),
+			_ => false
+		};
+
 		public string ToFullName() => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
 
 		public string ToDefaultValueCode(object? value) {

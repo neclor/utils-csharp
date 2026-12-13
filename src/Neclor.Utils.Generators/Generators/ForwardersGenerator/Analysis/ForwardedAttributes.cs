@@ -7,7 +7,7 @@ using Neclor.Utils.Generators.Models;
 namespace Neclor.Utils.Generators.Forwarders;
 
 internal static class ForwardedAttributes {
-	private static readonly HashSet<string> _names = [
+	private static readonly HashSet<string> _forwardableAttributeNames = [
 		"System.Diagnostics.CodeAnalysis.AllowNullAttribute",
 		"System.Diagnostics.CodeAnalysis.DisallowNullAttribute",
 		"System.Diagnostics.CodeAnalysis.MaybeNullAttribute",
@@ -15,13 +15,46 @@ internal static class ForwardedAttributes {
 		"System.Diagnostics.CodeAnalysis.MaybeNullWhenAttribute",
 		"System.Diagnostics.CodeAnalysis.NotNullWhenAttribute",
 		"System.Diagnostics.CodeAnalysis.NotNullIfNotNullAttribute",
+
 		"System.Runtime.CompilerServices.CallerMemberNameAttribute",
 		"System.Runtime.CompilerServices.CallerFilePathAttribute",
 		"System.Runtime.CompilerServices.CallerLineNumberAttribute",
 		"System.Runtime.CompilerServices.CallerArgumentExpressionAttribute",
+
 		"System.Runtime.CompilerServices.EnumeratorCancellationAttribute",
-		"System.ObsoleteAttribute"
+		"System.Runtime.CompilerServices.OverloadResolutionPriorityAttribute",
+
+		"System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute",
+		"System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute",
+		"System.Diagnostics.CodeAnalysis.UnscopedRefAttribute",
+		"System.Diagnostics.CodeAnalysis.StringSyntaxAttribute",
+		"System.Diagnostics.CodeAnalysis.ConstantExpectedAttribute",
+
+		"System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembersAttribute",
+		"System.Diagnostics.CodeAnalysis.RequiresUnreferencedCodeAttribute",
+		"System.Diagnostics.CodeAnalysis.RequiresDynamicCodeAttribute",
+		"System.Diagnostics.CodeAnalysis.RequiresAssemblyFilesAttribute",
+
+		"System.ObsoleteAttribute",
+		"System.Diagnostics.CodeAnalysis.ExperimentalAttribute"
 	];
+
+	private static readonly HashSet<string> _forwardableTypeAttributeNames = [
+		"System.ObsoleteAttribute",
+		"System.Diagnostics.CodeAnalysis.ExperimentalAttribute"
+	];
+
+	extension(INamedTypeSymbol type) {
+		public EquatableArray<AttributeModel> ToForwardedTypeAttributeModels() => [
+			.. type.GetTypeChain()
+				.Reverse()
+				.SelectMany(static t => t.GetAttributes())
+				.Where(static attribute => attribute.AttributeClass is { } attributeType && _forwardableTypeAttributeNames.Contains(attributeType.ToDisplayString()))
+				.GroupBy(static attribute => attribute.AttributeClass!.ToDisplayString())
+				.Select(static group => ToForwardedAttributeModel(group.First(), AttributeTarget.None))
+				.OfType<AttributeModel>()
+		];
+	}
 
 	extension(IParameterSymbol parameter) {
 		public ParameterModel ToForwardedParameterModel() =>
@@ -36,12 +69,12 @@ internal static class ForwardedAttributes {
 
 	extension(ImmutableArray<AttributeData> attributes) {
 		public EquatableArray<AttributeModel> ToForwardedAttributeModels(AttributeTarget target = AttributeTarget.None) => [
-			.. attributes.Select(attribute => ToModel(attribute, target)).OfType<AttributeModel>()
+			.. attributes.Select(attribute => ToForwardedAttributeModel(attribute, target)).OfType<AttributeModel>()
 		];
 	}
 
-	private static AttributeModel? ToModel(AttributeData attribute, AttributeTarget target) {
-		if (attribute.AttributeClass is not { } type || !_names.Contains(type.ToDisplayString())) return null;
+	private static AttributeModel? ToForwardedAttributeModel(AttributeData attribute, AttributeTarget target) {
+		if (attribute.AttributeClass is not { } type || !_forwardableAttributeNames.Contains(type.ToDisplayString())) return null;
 
 		List<string> arguments = [];
 		foreach (TypedConstant argument in attribute.ConstructorArguments) {
@@ -59,8 +92,9 @@ internal static class ForwardedAttributes {
 		return new(type.ToTypeRefModel(), [.. arguments], target);
 	}
 
-	private static string? ToText(TypedConstant argument) =>
-		argument is { Kind: TypedConstantKind.Primitive, Value: { } value }
-			? SymbolDisplay.FormatPrimitive(value, true, false)
-			: null;
+	private static string? ToText(TypedConstant argument) => argument switch {
+		{ Kind: TypedConstantKind.Primitive, Value: { } value } => SymbolDisplay.FormatPrimitive(value, true, false),
+		{ Kind: TypedConstantKind.Enum, Type: { } type, Value: { } value } => $"({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({SymbolDisplay.FormatPrimitive(value, false, false)})",
+		_ => null
+	};
 }

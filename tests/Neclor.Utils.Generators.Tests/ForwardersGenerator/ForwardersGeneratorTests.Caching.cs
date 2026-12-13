@@ -28,6 +28,14 @@ public partial class ForwardersGeneratorTests {
 		Assert.Equal(IncrementalStepRunReason.Cached, reason);
 	}
 
+	[Fact]
+	public void DoesNotGenerateAgainWhenTheInterfaceOnlyMoves() {
+		// The position is only part of the diagnostics, which go through their own output.
+		IncrementalStepRunReason reason = RunTwice(CachingSource, "\n\n// moved\n" + CachingSource);
+
+		Assert.Equal(IncrementalStepRunReason.Cached, reason);
+	}
+
 	[Theory]
 	[InlineData("int Method(int value)", "int Method(int other)")]
 	[InlineData("int Property", "long Property")]

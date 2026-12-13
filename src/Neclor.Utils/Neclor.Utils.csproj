@@ -18,6 +18,9 @@
 
     <RootNamespace>Neclor.Utils</RootNamespace>
 
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn> <!-- Not every public member is documented yet; the XML file is shipped for those that are. -->
+
     <PackageId>Neclor.Utils</PackageId>
     <Version>2.1.0</Version>
     <Title>Neclor.Utils</Title>
@@ -59,6 +62,7 @@
 
     <ItemGroup>
       <TfmSpecificPackageFile Include="@(_AnnotationsOutput)" PackagePath="lib/$(TargetFramework)" />
+      <TfmSpecificPackageFile Include="@(_AnnotationsOutput->'%(RootDir)%(Directory)%(Filename).xml')" PackagePath="lib/$(TargetFramework)" Condition="Exists('%(RootDir)%(Directory)%(Filename).xml')" />
       <TfmSpecificPackageFile Include="@(_AnalyzerOutput)" PackagePath="analyzers/dotnet/cs" />
     </ItemGroup>
   </Target>

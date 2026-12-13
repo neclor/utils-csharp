@@ -37,32 +37,70 @@ public partial class ForwardersGeneratorTests {
 		Assert.Empty(result.Diagnostics);
 	}
 
-	[Fact]
-	public void IgnoresAssemblyAttributeWithoutInterface() {
-		GeneratorDriverRunResult result = RunExternal("""
+	[Theory]
+	[InlineData("typeof(string)", "string")]
+	[InlineData("typeof(int[])", "int[]")]
+	public void ReportsAssemblyAttributeWithoutInterface(string argument, string display) {
+		GeneratorDriverRunResult result = RunExternal($$"""
 			using Neclor.Utils.Annotations;
 
-			[assembly: ForwardersFor(typeof(string))]
+			[assembly: ForwardersFor({{argument}})]
 			""");
 
 		Assert.Empty(result.GeneratedTrees);
-		Assert.Empty(result.Diagnostics);
+		Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+		Assert.Equal("NRFWDGEN001", diagnostic.Id);
+		Assert.Contains($"'{display}'", diagnostic.GetMessage(), StringComparison.Ordinal);
+		Assert.Equal(3, diagnostic.Location.GetLineSpan().StartLinePosition.Line + 1);
 	}
 
 	[Fact]
-	public void GeneratedForwardersForInterfaceNamedInAssemblyAttributeCompile() {
+	public void ReportsInterfaceWithNothingToForward() {
+		GeneratorDriverRunResult result = RunExternal("""
+			using Neclor.Utils.Annotations;
+
+			[assembly: ForwardersFor(typeof(System.Collections.IEnumerable))]
+			[assembly: ForwardersFor(typeof(Empty))]
+
+			public interface Empty { }
+			""");
+
+		// IEnumerable only has GetEnumerator, which is forwarded; Empty has nothing.
+		Diagnostic diagnostic = Assert.Single(result.Diagnostics);
+		Assert.Equal("NRFWDGEN002", diagnostic.Id);
+		Assert.Contains("Empty", diagnostic.GetMessage(), StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void ReportsInterfaceThatIsAlreadyMarked() {
+		CompileResult result = Compile("""
+			using Neclor.Utils.Annotations;
+
+			[assembly: ForwardersFor(typeof(IMine))]
+
+			[GenerateForwarders]
+			public interface IMine { int Value => 0; }
+			""");
+
+		// The interface is forwarded once, by its own attribute; a second class with the same name would not compile.
+		AssertNoDiagnostics(result.InGenerated);
+		Assert.Equal(["NRFWDGEN003"], result.InSource.Select(static d => d.Id));
+		Assert.Single(result.Generated.Split("partial class", StringSplitOptions.None).Skip(1));
+	}
+
+	[Fact]
+	public void ReportsAnErrorWhenTheSameInterfaceIsNamedTwice() {
 		CompileResult result = Compile("""
 			using Neclor.Utils.Annotations;
 
 			[assembly: ForwardersFor(typeof(System.IDisposable))]
-			[assembly: ForwardersFor(typeof(System.IComparable<>))]
-			[assembly: ForwardersFor(typeof(System.Collections.Generic.IList<>))]
-			[assembly: ForwardersFor(typeof(System.Collections.Generic.IDictionary<,>))]
+			[assembly: ForwardersFor(typeof(System.IDisposable))]
 			""");
 
-		Assert.Contains("IComparable", result.Generated, StringComparison.Ordinal);
-		Assert.Contains("this[", result.Generated, StringComparison.Ordinal);
-		AssertNoDiagnostics(result.InGenerated);
+		// A repeat is a mistake of the author, as with any generator: the compiler reports that the generator failed, because the second file has the same name.
+		Diagnostic error = Assert.Single(result.InSource);
+		Assert.Equal("CS8785", error.Id);
+		Assert.Contains("must be unique", error.GetMessage(), StringComparison.Ordinal);
 	}
 
 	private static GeneratorDriverRunResult RunExternal(string source) => CSharpGeneratorDriver

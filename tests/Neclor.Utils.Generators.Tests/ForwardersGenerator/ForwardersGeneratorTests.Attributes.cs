@@ -96,6 +96,53 @@ public partial class ForwardersGeneratorTests {
 	}
 
 	[Fact]
+	public void ForwardersKeepAttributesThatChangeHowTheCallIsAnalyzed() {
+		CompileResult result = Compile("""
+			#nullable enable
+			using System;
+			using System.Diagnostics.CodeAnalysis;
+			using Neclor.Utils.Annotations;
+
+			[GenerateForwarders]
+			public interface IFoo {
+				[DoesNotReturn]
+				void Fail() => throw new InvalidOperationException();
+
+				void Throw([DoesNotReturnIf(true)] bool condition) { }
+
+				[Experimental("EXP0001")]
+				int Unstable() => 0;
+
+				int Reflect([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicFields)] Type type) => 0;
+
+				[RequiresUnreferencedCode("trimming", Url = "https://example.com")]
+				int Trimmed() => 0;
+			}
+
+			public class Impl : IFoo { }
+
+			public static class Use {
+				public static int AfterFail(Impl impl, string? text) {
+					if (text is null) impl.Fail();
+					return text.Length;
+				}
+
+				public static int AfterThrow(Impl impl, string? text) {
+					impl.Throw(text is null);
+					return text.Length;
+				}
+
+				public static int Call(Impl impl) => impl.Unstable() + impl.Reflect(typeof(string)) + impl.Trimmed();
+			}
+			""");
+
+		// Honoured by the forwarders, the code after Fail() and Throw() is known to have a non-null text. Only the experimental call is reported.
+		AssertNoDiagnostics(result.InGenerated);
+		Assert.Contains("DynamicallyAccessedMembersAttribute((global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes)(", result.Generated, StringComparison.Ordinal);
+		Assert.Equal(["EXP0001"], result.InSource.Select(static d => d.Id));
+	}
+
+	[Fact]
 	public void ForwardersKeepObsoleteMarks() {
 		CompileResult result = Compile("""
 			using System;

@@ -33,6 +33,7 @@ public partial class ForwardersGeneratorTests {
 		MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
 		MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Runtime.dll")), // Facades: the attribute's `Type` parameter and base class resolve through them.
 		MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "netstandard.dll")),
+		MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Linq.Expressions.dll")), // Holds DynamicAttribute.
 		MetadataReference.CreateFromFile(typeof(GenerateForwardersAttribute).Assembly.Location)
 	];
 

@@ -13,7 +13,8 @@ public partial class ForwardersGeneratorTests {
 	/// <param name="Generated">The text of all generated files.</param>
 	/// <param name="InGenerated">Warnings and errors reported inside the generated files.</param>
 	/// <param name="InSource">Warnings and errors reported inside the compiled source, for example at the call sites.</param>
-	private sealed record CompileResult(string Generated, ImmutableArray<Diagnostic> InGenerated, ImmutableArray<Diagnostic> InSource);
+	/// <param name="Compilation">The compilation including the generated files, for semantic checks.</param>
+	private sealed record CompileResult(string Generated, ImmutableArray<Diagnostic> InGenerated, ImmutableArray<Diagnostic> InSource, Compilation Compilation);
 
 	/// <summary>Runs both generators, compiles the source as a library with nullable enabled and sorts the diagnostics by where they were reported.</summary>
 	private static CompileResult Compile(string source) {
@@ -22,7 +23,7 @@ public partial class ForwardersGeneratorTests {
 			nameof(ForwardersGeneratorTests),
 			[sourceTree],
 			_references,
-			new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+			new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true)
 		);
 
 		GeneratorDriver driver = CSharpGeneratorDriver.Create(
@@ -31,14 +32,13 @@ public partial class ForwardersGeneratorTests {
 		);
 		driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> generatorDiagnostics);
 
-		Assert.Empty(generatorDiagnostics);
-
 		ImmutableArray<Diagnostic> diagnostics = [.. updated.GetDiagnostics().Where(static d => d.Severity >= DiagnosticSeverity.Warning)];
 
 		return new(
 			string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(static t => t.GetText().ToString())),
 			[.. diagnostics.Where(d => d.Location.SourceTree is { } tree && tree != sourceTree)],
-			[.. diagnostics.Where(d => d.Location.SourceTree == sourceTree)]
+			[.. diagnostics.Where(d => d.Location.SourceTree == sourceTree), .. generatorDiagnostics],
+			updated
 		);
 	}
 

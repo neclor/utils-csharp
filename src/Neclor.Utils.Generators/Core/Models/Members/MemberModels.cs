@@ -27,13 +27,25 @@ internal sealed record MemberModel(
 	Accessibility Accessibility = Accessibility.Public,
 	MemberModifiers Modifiers = MemberModifiers.None,
 	RefKind ReturnRefKind = RefKind.None,
-	EquatableArray<AttributeModel> Attributes = default
+	EquatableArray<AttributeModel> Attributes = default,
+	string? InheritDocFrom = null
 ) : ICodeModel {
 	public void Write(CodeWriter writer) {
+		if (InheritDocFrom is not null) writer.Line($"/// <inheritdoc cref=\"{InheritDocFrom}\"/>");
+
 		Attributes.WriteLines(writer);
-		writer.Write($"{Accessibility.ToText()}{Modifiers.ToText()}{ReturnRefKind.ToReturnText()}{Type} ");
+		writer.Write($"{Accessibility.ToText()}{GetModifiers().ToText()}{ReturnRefKind.ToReturnText()}{Type} ");
 		Kind.Write(writer);
 	}
+
+	private MemberModifiers GetModifiers() =>
+		Type.IsUnsafe
+		|| (
+			Kind is IHasParameters { Parameters: var parameters }
+			&& parameters.Any(static p => p.Type.IsUnsafe)
+		)
+			? Modifiers | MemberModifiers.Unsafe
+			: Modifiers;
 }
 
 internal closed record MemberKindModel : ICodeModel {
@@ -51,7 +63,7 @@ internal sealed record MethodKindModel(
 	DeclarationNameModel Name,
 	BodyModel Body,
 	EquatableArray<ParameterModel> Parameters = default
-) : MemberKindModel {
+) : MemberKindModel, IHasParameters {
 	public override void Write(CodeWriter writer) {
 		writer.Write($"{Name}({Parameters.ToDeclarationsText()}){Name.ConstraintClausesText}");
 		Body.Write(writer);
@@ -73,7 +85,7 @@ internal sealed record IndexerKindModel(
 	EquatableArray<ParameterModel> Parameters,
 	GetterModel? Getter,
 	SetterModel? Setter = null
-) : MemberKindModel {
+) : MemberKindModel, IHasParameters {
 	public override void Write(CodeWriter writer) {
 		writer.Write($"this[{Parameters.ToDeclarationsText()}]");
 		WriteAccessors(writer, Getter, Setter);

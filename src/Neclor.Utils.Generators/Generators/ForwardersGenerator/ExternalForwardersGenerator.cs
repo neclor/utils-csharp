@@ -2,21 +2,32 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Neclor.Utils.Annotations;
 using Neclor.Utils.Generators.Collections;
+using Neclor.Utils.Generators.Diagnostics;
 using Neclor.Utils.Generators.Models;
 
 namespace Neclor.Utils.Generators.Forwarders;
 
 [Generator]
-internal sealed class ExternalForwardersGenerator : AttributeGenerator<ForwardersForAttribute, CompilationUnitSyntax, FileModel> {
-	protected override EquatableArray<FileModel> Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) => [
+internal sealed class ExternalForwardersGenerator : AttributeGenerator<ForwardersForAttribute, CompilationUnitSyntax> {
+	protected override EquatableArray<Result<FileModel>> Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) => [
 		.. context.Attributes
-			.Select(static attribute => attribute.ConstructorArguments.FirstOrDefault().Value)
-			.OfType<INamedTypeSymbol>()
-			.Where(static type => type.TypeKind == TypeKind.Interface)
-			.Select(static type => type.OriginalDefinition)
-			.Select(type => ForwarderModelFactory.Create(type, cancellationToken))
-			.OfType<FileModel>()
+			.Select(attribute => CreateResult(attribute, cancellationToken))
+			.OfType<Result<FileModel>>()
 	];
 
-	protected override GeneratedSource Generate(FileModel model) => new(model.FileName, model.ToString());
+	private static Result<FileModel>? CreateResult(AttributeData attribute, CancellationToken cancellationToken) {
+		if (attribute.ConstructorArguments.FirstOrDefault().Value is not ITypeSymbol { TypeKind: not TypeKind.Error } type) return null;
+
+		LocationInfo? location = attribute.GetLocationInfo(cancellationToken);
+
+		if (type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } interfaceSymbol) {
+			return Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NotAnInterface, type.ToDisplayString(), location);
+		}
+
+		INamedTypeSymbol definition = interfaceSymbol.OriginalDefinition;
+
+		return definition.HasAttribute<GenerateForwardersAttribute>()
+			? Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.AlreadyForwarded, definition.ToDisplayString(), location)
+			: ForwarderModelFactory.CreateResult(definition, location, cancellationToken, isExternal: true);
+	}
 }

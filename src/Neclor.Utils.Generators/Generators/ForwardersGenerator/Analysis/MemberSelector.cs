@@ -4,7 +4,7 @@ using Neclor.Utils.Annotations;
 namespace Neclor.Utils.Generators.Forwarders;
 
 internal static class MemberSelector {
-	public static List<ISymbol> Select(INamedTypeSymbol interfaceSymbol, CancellationToken cancellationToken) {
+	public static IReadOnlyList<ISymbol> Select(INamedTypeSymbol interfaceSymbol, CancellationToken cancellationToken) {
 		List<ISymbol> properties = [];
 		List<ISymbol> indexers = [];
 		List<ISymbol> methods = [];

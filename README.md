@@ -73,8 +73,21 @@ For a generic interface write the open type, with a comma for each extra type pa
 **What is forwarded:** the `public` and `internal` methods, properties and indexers declared in the marked interface itself,
 abstract ones included. Inherited members, explicit interface implementations, static members and events are not.
 A member of the class always wins over a forwarder.
+Forwarders made with `ForwardersFor` are `internal`: they are for your own assembly and do not become part of its API.
 
-Attributes that affect a call are copied to the forwarder: nullable annotations (`[NotNullWhen]`, `[MaybeNull]`, ...),
-caller info (`[CallerMemberName]`, ...) and `[Obsolete]`.
+The XML documentation of a member is inherited by its forwarder (`<inheritdoc/>`). Attributes that change how a call is
+analyzed are copied too: nullable annotations (`[NotNullWhen]`, `[MaybeNull]`, ...), caller info (`[CallerMemberName]`, ...),
+`[DoesNotReturn]`, `[Obsolete]`, `[Experimental]` and a few more. An attribute with an argument that cannot be written
+back (an array, for example) is skipped.
 
-Naming the same interface twice (for example on the interface and on the assembly) reports `GEN002`.
+Name an interface once: naming it twice makes the compiler report that the generator failed (`CS8785`, the file name is not unique).
+Warnings: `NRFWDGEN001` the type is not an interface, `NRFWDGEN002` the interface has nothing to forward,
+`NRFWDGEN003` the interface already has `[GenerateForwarders]`, so `ForwardersFor` is ignored.
+Error `NRGEN001`: the project uses a C# version older than 15.
+
+**Known limits**
+- A generic method of a generic interface cannot be called with explicit type arguments on a class (`obj.Method<int>()`,
+  error `CS1061`); call it through the interface or let the type arguments be inferred. This is how the compiler resolves
+  extension members, not something the generator can change.
+- Forwarders are extensions of the interface, so calling one on a struct boxes it.
+- If a class implements two interfaces that both have a forwarder with the same signature, calling it on the class is ambiguous (error `CS0121`); call it through one of the interfaces.

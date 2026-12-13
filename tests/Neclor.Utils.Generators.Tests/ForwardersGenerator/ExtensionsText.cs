@@ -10,6 +10,7 @@ public partial class ForwardersGeneratorTests {
 
 			internal static partial class IB_3ForwardersExtensions {
 				extension<TB, TA, TO>(global::TestNamespace.IB<TB, TA, TO> instance_) where TB : global::System.Numerics.INumber<TB> where TA : global::System.Numerics.INumber<TA> {
+					/// <inheritdoc cref="P:TestNamespace.IB`3.ARewriteProperty"/>
 					public TA ARewriteProperty {
 						[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 						get => instance_.ARewriteProperty;
@@ -17,11 +18,13 @@ public partial class ForwardersGeneratorTests {
 						set => instance_.ARewriteProperty = value;
 					}
 
+					/// <inheritdoc cref="P:TestNamespace.IB`3.BImplementedProperty"/>
 					public TB BImplementedProperty {
 						[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 						get => instance_.BImplementedProperty;
 					}
 
+					/// <inheritdoc cref="P:TestNamespace.IB`3.BNotImplementedProperty"/>
 					public TB BNotImplementedProperty {
 						[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 						get => instance_.BNotImplementedProperty;
@@ -29,6 +32,7 @@ public partial class ForwardersGeneratorTests {
 						set => instance_.BNotImplementedProperty = value;
 					}
 
+					/// <inheritdoc cref="P:TestNamespace.IB`3.Item(`1,`1,`1,`1)"/>
 					public TA this[TA a, TA b, TA c, TA d] {
 						[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 						get => instance_[a, b, c, d];
@@ -36,6 +40,7 @@ public partial class ForwardersGeneratorTests {
 						set => instance_[a, b, c, d] = value;
 					}
 
+					/// <inheritdoc cref="P:TestNamespace.IB`3.Item(`0)"/>
 					public TB this[TB notImplemented] {
 						[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 						get => instance_[notImplemented];
@@ -43,6 +48,7 @@ public partial class ForwardersGeneratorTests {
 						set => instance_[notImplemented] = value;
 					}
 
+					/// <inheritdoc cref="P:TestNamespace.IB`3.Item(`0,`0)"/>
 					public TB this[TB a, TB b] {
 						[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 						get => instance_[a, b];
@@ -50,12 +56,15 @@ public partial class ForwardersGeneratorTests {
 						set => instance_[a, b] = value;
 					}
 
+					/// <inheritdoc cref="M:TestNamespace.IB`3.ARewrite``1(`1)"/>
 					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					public TNew ARewrite<TNew>(TA a) where TNew : global::System.Numerics.INumber<TNew> => instance_.ARewrite<TNew>(a);
 
+					/// <inheritdoc cref="M:TestNamespace.IB`3.BImplemented``1(`0,System.Int32)"/>
 					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					public TNew BImplemented<TNew>(TB a, int b = 1) where TNew : global::System.Numerics.INumber<TNew> => instance_.BImplemented<TNew>(a, b);
 
+					/// <inheritdoc cref="M:TestNamespace.IB`3.BNotImplemented``1(`0)"/>
 					[global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
 					public TNew BNotImplemented<TNew>(TB a) where TNew : global::System.Numerics.INumber<TNew> => instance_.BNotImplemented<TNew>(a);
 				}

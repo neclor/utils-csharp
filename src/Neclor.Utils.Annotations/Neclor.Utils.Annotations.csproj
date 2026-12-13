@@ -18,6 +18,8 @@
 
     <RootNamespace>Neclor.Utils.Annotations</RootNamespace>
 
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

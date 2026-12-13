@@ -1,5 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Neclor.Utils.Generators.Collections;
+using Neclor.Utils.Generators.Diagnostics;
 using Neclor.Utils.Generators.Models;
 
 namespace Neclor.Utils.Generators.Forwarders;
@@ -10,10 +11,17 @@ internal static class ForwarderModelFactory {
 		"global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining"
 	);
 
-	public static FileModel? Create(INamedTypeSymbol interfaceSymbol, CancellationToken cancellationToken) {
-		if (ForwarderAccessibility.ForForwarder(interfaceSymbol.GetEffectiveAccessibility()) is not { } classAccessibility) return null;
+	public static Result<FileModel> CreateResult(INamedTypeSymbol interfaceSymbol, LocationInfo? location, CancellationToken cancellationToken, bool isExternal = false) =>
+		Create(interfaceSymbol, isExternal, cancellationToken) is { } file
+			? new(file)
+			: Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NothingToForward, interfaceSymbol.ToDisplayString(), location);
 
-		List<ISymbol> members = MemberSelector.Select(interfaceSymbol, cancellationToken);
+	private static FileModel? Create(INamedTypeSymbol interfaceSymbol, bool isExternal, CancellationToken cancellationToken) {
+		if (interfaceSymbol.GetTypeChain().Any(static type => type.IsFileLocal)) return null;
+		if (ForwarderAccessibility.ForForwarder(interfaceSymbol.GetEffectiveAccessibility()) is not { } classAccessibility) return null;
+		if (isExternal) classAccessibility = Accessibility.Internal;
+
+		IReadOnlyList<ISymbol> members = MemberSelector.Select(interfaceSymbol, cancellationToken);
 		if (members.Count == 0) return null;
 
 		string receiver = ForwarderNames.ChooseReceiverName(members);
@@ -27,8 +35,9 @@ internal static class ForwarderModelFactory {
 			new ClassKindModel(ClassModifier.Static),
 			new(ForwarderNames.GetClassName(interfaceSymbol)),
 			classAccessibility,
-			true,
-			Members: [extension]
+			IsPartial: true,
+			Members: [extension],
+			Attributes: interfaceSymbol.ToForwardedTypeAttributeModels()
 		);
 
 		return new(
@@ -55,6 +64,7 @@ internal static class ForwarderModelFactory {
 			new MethodKindModel(name, new ExpressionBodyModel(call, method.RefKind != RefKind.None), parameters),
 			ForwarderAccessibility.ForMember(method),
 			ReturnRefKind: method.RefKind,
+			InheritDocFrom: method.GetDocumentationCommentId(),
 			Attributes: [
 				_inliningAttribute,
 				.. method.GetAttributes().ToForwardedAttributeModels(),
@@ -114,6 +124,7 @@ internal static class ForwarderModelFactory {
 		kind,
 		ForwarderAccessibility.ForMember(property),
 		ReturnRefKind: property.RefKind,
-		Attributes: property.GetAttributes().ToForwardedAttributeModels()
+		Attributes: property.GetAttributes().ToForwardedAttributeModels(),
+		InheritDocFrom: property.GetDocumentationCommentId()
 	);
 }
