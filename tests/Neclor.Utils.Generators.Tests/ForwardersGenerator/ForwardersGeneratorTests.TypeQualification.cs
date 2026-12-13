@@ -42,7 +42,7 @@ public partial class ForwardersGeneratorTests {
 	public void QualifiesNestedTypesReferencedByShortName() {
 		string generated = GenerateAndCompile(NestedTypesSource);
 
-		Assert.Contains("Outer1_IInner1ForwardersExtensions", generated, StringComparison.Ordinal);
+		Assert.Contains("Outer_1_IInner_1ForwardersExtensions", generated, StringComparison.Ordinal);
 		Assert.Contains("global::TestNamespace.Outer<T>.Other", generated, StringComparison.Ordinal);
 		Assert.Contains("global::System.Collections.Generic.List<", generated, StringComparison.Ordinal);
 	}

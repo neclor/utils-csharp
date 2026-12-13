@@ -10,8 +10,8 @@ internal static class ForwarderAccessibility {
 	};
 
 	public static (Accessibility? Get, Accessibility? Set) ForAccessors(IPropertySymbol property) => (
-		property.GetMethod is { IsAbstract: false } getter ? ForForwarder(getter.DeclaredAccessibility) : null,
-		property.SetMethod is { IsAbstract: false, IsInitOnly: false } setter ? ForForwarder(setter.DeclaredAccessibility) : null
+		property.GetMethod is { } getter ? ForForwarder(getter.DeclaredAccessibility) : null,
+		property.SetMethod is { IsInitOnly: false } setter ? ForForwarder(setter.DeclaredAccessibility) : null
 	);
 
 	public static Accessibility ForMember(ISymbol member) => ForForwarder(member.DeclaredAccessibility)!.Value;

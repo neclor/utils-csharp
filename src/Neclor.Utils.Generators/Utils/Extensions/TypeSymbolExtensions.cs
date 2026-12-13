@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Neclor.Utils.Generators;
 
-internal static class ITypeSymbolExtensions {
+internal static class TypeSymbolExtensions {
 	extension(ITypeSymbol type) {
 		public string ToFullName() => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier));
 

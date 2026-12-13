@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Neclor.Utils.Generators;
 
-internal static class ISymbolExtensions {
+internal static class SymbolExtensions {
 	extension(ISymbol member) {
 		public ImmutableArray<IParameterSymbol> GetParameters() => member switch {
 			IMethodSymbol method => method.Parameters,
@@ -24,6 +24,11 @@ internal static class ISymbolExtensions {
 			IEventSymbol { ExplicitInterfaceImplementations.IsEmpty: false } => true,
 			_ => false
 		};
+
+		public bool HasAttribute<TAttribute>() where TAttribute : Attribute {
+			string? name = typeof(TAttribute).FullName;
+			return member.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == name);
+		}
 	}
 
 	extension(ImmutableArray<IParameterSymbol> parameters) {

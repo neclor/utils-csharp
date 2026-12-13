@@ -3,7 +3,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Neclor.Utils.Generators;
 
-internal static class INamedTypeSymbolExtensions {
+internal static class NamedTypeSymbolExtensions {
 	extension(INamedTypeSymbol type) {
 		public ImmutableArray<INamedTypeSymbol> GetTypeChain() {
 			List<INamedTypeSymbol> chain = [];

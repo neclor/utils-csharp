@@ -7,9 +7,8 @@ Utils, extensions, generators.
 ## Table of Content
 
 1. [Download](#download)
-2. [Reference](#reference)
-   1. [Generators](#generators)
-      1. [GenerateForwarders](#generateforwarders)
+2. [Generators](#generators)
+   1. [GenerateForwarders](#generateforwarders)
 
 ---
 
@@ -19,19 +18,15 @@ Utils, extensions, generators.
 
 ---
 
-## Reference
+## Generators
 
-### Generators
+### GenerateForwarders
 
-#### GenerateForwarders
+A default implementation in an interface is not a member of the implementing class, so it can only be called through
+the interface type. `GenerateForwarders` generates extension members that make the interface members callable directly
+on the class. The call still runs the most specific implementation.
 
-Generates a static extension class that forwards each interface member with a default implementation.
-Normally a default implementation is only visible through the interface type; this makes it visible on any
-implementing class directly, while a class can still override it.
-
-Requires C# 15 or later, since the generated code relies on `extension` blocks.
-
-Mark an interface with `[GenerateForwarders]`:
+Requires C# 15 or later (`<LangVersion>preview</LangVersion>`).
 
 ```csharp
 using Neclor.Utils.Annotations;
@@ -41,77 +36,42 @@ public interface IFoo<T> {
     T Foo { get; set; }
 
     T Bar => Foo;
-    
-    T this[int index] {
-        get => Foo;
-        set => Foo = value;
-    }
 
     T GetFoo() => Foo;
-    
-    string CalculateFoo() => "default implementation";
-}
-```
 
-```csharp
+    string CalculateFoo() => "default implementation";
+
+    [NoForward]
+    void Reset() { }
+}
+
 public class MyFoo(int foo) : IFoo<int> {
     public int Foo { get; set; } = foo;
-    
+
     public string CalculateFoo() => "custom implementation";
 }
 ```
 
-Before:
-
 ```csharp
 MyFoo foo = new(42);
 
-int _ = foo.Bar;                 // Error CS1061 : 'MyFoo' does not contain a definition for 'Bar'
-foo[0] = 7;                      // Error CS0021 : Cannot apply indexing with [] to an expression of type 'MyFoo'
-foo.GetFoo();                    // Error CS1061 : 'MyFoo' does not contain a definition for 'GetFoo'
-((IFoo<int>)foo).GetFoo();       // 42, only through a cast to the interface
-
-foo.CalculateFoo();              // "custom implementation"
+foo.Bar;                         // 42, before: error CS1061
+foo.GetFoo();                    // 42, before: error CS1061
+foo.CalculateFoo();              // "custom implementation", the class member wins
 ((IFoo<int>)foo).CalculateFoo(); // "custom implementation"
+foo.Reset();                     // error CS1061, [NoForward]
 ```
 
-After:
+| Goal                                                   | What to write                                          |
+|--------------------------------------------------------|--------------------------------------------------------|
+| Forward the members of your interface                  | `[GenerateForwarders]` on the interface                |
+| Forward the members of an interface you cannot edit    | `[assembly: GenerateForwarders(typeof(IThat))]`        |
+| Keep a member reachable only through the interface     | `[NoForward]` on the member                            |
 
-```csharp
-MyFoo foo = new(42);
+For a generic interface write the open type, with a comma for each extra type parameter: `typeof(IDictionary<,>)`.
 
-int _ = foo.Bar;                 // 42
-foo[0] = 7;                      // Foo = 7
-foo.GetFoo();                    // 7
-((IFoo<int>)foo).GetFoo();       // 7
+**What is forwarded:** the `public` and `internal` methods, properties and indexers declared in the marked interface itself,
+abstract ones included. Inherited members, explicit interface implementations, static members and events are not.
+A member of the class always wins over a forwarder.
 
-foo.CalculateFoo();              // "custom implementation"
-((IFoo<int>)foo).CalculateFoo(); // "custom implementation"
-```
-
-A class can still provide its own, more optimized implementation of a member that the interface implements by default.
-A real instance member always wins over the generated extension member, so the class version is picked when the
-call is made on the class, and the interface dispatches to it as well:
-
-This generates a static extension class with an `extension` block:
-
-```csharp
-public static partial class IFooForwardersExtensions {
-    extension<T>(IFoo<T> instance_) {
-        public T Bar {
-			get => instance_.Bar;
-		}
-
-        public T this[int index] {
-            get => instance_[index];
-            set => instance_[index] = value;
-        }
-
-        public T GetFoo() => instance_.GetFoo();
-        
-        public string CalculateFoo() => instance_.CalculateFoo();
-    }
-}
-```
-
----
+Naming the same interface twice (for example on the interface and on the assembly) reports `GEN002`.

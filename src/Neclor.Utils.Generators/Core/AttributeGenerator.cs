@@ -1,23 +1,22 @@
 ﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Neclor.Utils.Generators.Collections;
 
 namespace Neclor.Utils.Generators;
 
-internal abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TModel> : IIncrementalGenerator
+internal abstract class AttributeGenerator<TAttribute, TTargetSyntax, TModel> : IIncrementalGenerator
 	where TAttribute : Attribute
-	where TDeclarationSyntax : MemberDeclarationSyntax
+	where TTargetSyntax : SyntaxNode
 	where TModel : class, IEquatable<TModel> {
 	public void Initialize(IncrementalGeneratorInitializationContext context) {
 		IncrementalValueProvider<bool> optionsOk = context.ParseOptionsProvider.Select(CheckParseOptions);
 
 		IncrementalValuesProvider<TModel> models = context.SyntaxProvider.ForAttributeWithMetadataName(
-				typeof(TAttribute).FullName!,
-				static (node, _) => node is TDeclarationSyntax,
+				typeof(TAttribute).FullName ?? throw new InvalidOperationException($"{typeof(TAttribute)} has no full name."),
+				static (node, _) => node is TTargetSyntax,
 				Extract
 			)
-			.Where(static model => model is not null)
-			.Select(static (model, _) => model!);
+			.SelectMany(static (models, _) => models);
 
 		context.RegisterSourceOutput(
 			models.Combine(optionsOk),
@@ -25,7 +24,7 @@ internal abstract class AttributeGenerator<TAttribute, TDeclarationSyntax, TMode
 		);
 	}
 
-	protected abstract TModel? Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken);
+	protected abstract EquatableArray<TModel> Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken);
 
 	protected abstract GeneratedSource Generate(TModel model);
 
