@@ -11,20 +11,24 @@ internal static class ForwarderModelFactory {
 		"global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining"
 	);
 
-	public static Result<FileModel> CreateResult(INamedTypeSymbol interfaceSymbol, LocationInfo? location, CancellationToken cancellationToken, bool isExternal = false) =>
-		Create(interfaceSymbol, isExternal, cancellationToken) is { } file
+	public static Result<FileModel> CreateResult(INamedTypeSymbol interfaceSymbol, LocationInfo? location, IAssemblySymbol assembly, CancellationToken cancellationToken, bool isExternal = false) {
+		if (ForwarderAccessibility.GetClassAccessibility(interfaceSymbol, isExternal) is not { } classAccessibility) return NothingToForward(interfaceSymbol, location);
+
+		(IReadOnlyList<ISymbol> forwardable, IReadOnlyList<ISymbol> unforwardable) = MemberSelector.Select(interfaceSymbol, assembly, cancellationToken);
+		if (forwardable.Count == 0) return NothingToForward(interfaceSymbol, location);
+
+		FileModel file = CreateFile(interfaceSymbol, forwardable, classAccessibility, isExternal ? assembly.Name : null);
+
+		return unforwardable.Count == 0
 			? new(file)
-			: Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NothingToForward, interfaceSymbol.ToDisplayString(), location);
+			: new(file, [new(ForwardersDiagnostics.MembersSkipped, string.Join(", ", unforwardable.Select(static m => m.ToDisplayString())), location)]);
+	}
 
-	private static FileModel? Create(INamedTypeSymbol interfaceSymbol, bool isExternal, CancellationToken cancellationToken) {
-		if (interfaceSymbol.GetTypeChain().Any(static type => type.IsFileLocal)) return null;
-		if (ForwarderAccessibility.ForForwarder(interfaceSymbol.GetEffectiveAccessibility()) is not { } classAccessibility) return null;
-		if (isExternal) classAccessibility = Accessibility.Internal;
+	private static Result<FileModel> NothingToForward(INamedTypeSymbol interfaceSymbol, LocationInfo? location) =>
+		Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NothingToForward, interfaceSymbol.ToDisplayString(), location);
 
-		IReadOnlyList<ISymbol> members = MemberSelector.Select(interfaceSymbol, cancellationToken);
-		if (members.Count == 0) return null;
-
-		string receiver = ForwarderNames.ChooseReceiverName(members);
+	private static FileModel CreateFile(INamedTypeSymbol interfaceSymbol, IReadOnlyList<ISymbol> members, Accessibility classAccessibility, string? externalAssemblyName) {
+		string receiver = ForwarderNames.ChooseReceiverName(interfaceSymbol, members);
 		ExtensionModel extension = new(
 			new(interfaceSymbol.ToTypeRefModel(), receiver),
 			[.. interfaceSymbol.GetFullTypeParameters().Select(static p => p.ToTypeParameterModel() with { Variance = VarianceKind.None })],
@@ -33,7 +37,7 @@ internal static class ForwarderModelFactory {
 
 		TypeModel extensionsClass = new(
 			new ClassKindModel(ClassModifier.Static),
-			new(ForwarderNames.GetClassName(interfaceSymbol)),
+			new(ForwarderNames.GetClassName(interfaceSymbol, externalAssemblyName)),
 			classAccessibility,
 			IsPartial: true,
 			Members: [extension],
@@ -65,11 +69,7 @@ internal static class ForwarderModelFactory {
 			ForwarderAccessibility.ForMember(method),
 			ReturnRefKind: method.RefKind,
 			InheritDocFrom: method.GetDocumentationCommentId(),
-			Attributes: [
-				_inliningAttribute,
-				.. method.GetAttributes().ToForwardedAttributeModels(),
-				.. method.GetReturnTypeAttributes().ToForwardedAttributeModels(AttributeTarget.Return)
-			]
+			Attributes: [_inliningAttribute, .. method.GetAttributes().ToForwardedAttributeModels(), .. method.GetReturnTypeAttributes().ToForwardedAttributeModels(AttributeTarget.Return)]
 		);
 	}
 
@@ -92,11 +92,7 @@ internal static class ForwarderModelFactory {
 			? new(
 				new ExpressionBodyModel(target, property.RefKind != RefKind.None),
 				OwnAccessibility(getterValue),
-				[
-					_inliningAttribute,
-					.. getMethod.GetAttributes().ToForwardedAttributeModels(),
-					.. getMethod.GetReturnTypeAttributes().ToForwardedAttributeModels(AttributeTarget.Return)
-				]
+				[_inliningAttribute, .. getMethod.GetAttributes().ToForwardedAttributeModels(), .. getMethod.GetReturnTypeAttributes().ToForwardedAttributeModels(AttributeTarget.Return)]
 			)
 			: null;
 
@@ -104,11 +100,7 @@ internal static class ForwarderModelFactory {
 			? new(
 				new ExpressionBodyModel($"{target} = value"),
 				Accessibility: OwnAccessibility(setterValue),
-				Attributes: [
-					_inliningAttribute,
-					.. setMethod.GetAttributes().ToForwardedAttributeModels(),
-					.. setMethod.Parameters.Last().GetAttributes().ToForwardedAttributeModels(AttributeTarget.Param)
-				]
+				Attributes: [_inliningAttribute, .. setMethod.GetAttributes().ToForwardedAttributeModels(), .. setMethod.Parameters.Last().GetAttributes().ToForwardedAttributeModels(AttributeTarget.Param)]
 			)
 			: null;
 
