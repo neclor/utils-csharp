@@ -28,17 +28,21 @@ internal abstract class AttributeGenerator<TAttribute, TTargetSyntax> : IIncreme
 			.Where(static result => result.Value is not null)
 			.Select(static (result, _) => result.Value!);
 
-		context.RegisterSourceOutput(files.Combine(optionsOk), (spc, pair) => AddFile(spc, pair.Left, pair.Right, GetType().Name));
+		string generatorName = GetType().Name;
+		context.RegisterSourceOutput(
+			optionsOk,
+			(spc, ok) => {
+				if (!ok) spc.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UnsupportedLanguageVersion, Location.None, generatorName));
+			}
+		);
+
+		context.RegisterSourceOutput(
+			files.Combine(optionsOk),
+			static (spc, pair) => {
+				if (pair.Right) spc.AddSource(pair.Left.FileName, pair.Left.ToString());
+			}
+		);
 	}
 
 	protected abstract EquatableArray<Result<FileModel>> Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken);
-
-	private static void AddFile(SourceProductionContext spc, FileModel file, bool optionsOk, string generatorName) {
-		if (!optionsOk) {
-			spc.ReportDiagnostic(Diagnostic.Create(GeneratorDiagnostics.UnsupportedLanguageVersion, Location.None, generatorName));
-			return;
-		}
-
-		spc.AddSource(file.FileName, file.ToString());
-	}
 }

@@ -27,6 +27,13 @@ internal static class ForwardersDiagnostics {
 		DiagnosticSeverity.Warning
 	);
 
+	public static readonly DiagnosticDescriptor MembersSkipped = Create(
+		"NRFWDGEN004",
+		"Members cannot be forwarded",
+		"These members cannot be forwarded and are skipped: {0}",
+		DiagnosticSeverity.Info
+	);
+
 	private static DiagnosticDescriptor Create(string id, string title, string message, DiagnosticSeverity severity) => new(
 		id,
 		title,

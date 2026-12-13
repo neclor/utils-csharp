@@ -10,6 +10,6 @@ namespace Neclor.Utils.Generators.Forwarders;
 internal sealed class ForwardersGenerator : AttributeGenerator<GenerateForwardersAttribute, InterfaceDeclarationSyntax> {
 	protected override EquatableArray<Result<FileModel>> Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) =>
 		context.TargetSymbol is INamedTypeSymbol interfaceSymbol
-			? [ForwarderModelFactory.CreateResult(interfaceSymbol, context.Attributes[0].GetLocationInfo(cancellationToken), cancellationToken)]
+			? [ForwarderModelFactory.CreateResult(interfaceSymbol, context.Attributes[0].GetLocationInfo(cancellationToken), context.SemanticModel.Compilation.Assembly, cancellationToken)]
 			: [];
 }

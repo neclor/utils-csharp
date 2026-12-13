@@ -14,8 +14,13 @@ internal static class ForwarderNames {
 		return $"{ns}.{types}{ClassNameSuffix}.g.cs".SanitizeFileName(".`_");
 	}
 
-	public static string ChooseReceiverName(IEnumerable<ISymbol> members) {
-		HashSet<string> usedNames = [.. members.SelectMany(static m => m.GetParameters()).Select(static p => p.Name)];
+	public static string ChooseReceiverName(INamedTypeSymbol interfaceSymbol, IEnumerable<ISymbol> members) {
+		List<ISymbol> memberList = [.. members];
+		HashSet<string> usedNames = [
+			.. memberList.SelectMany(static m => m.GetParameters()).Select(static p => p.Name),
+			.. memberList.OfType<IMethodSymbol>().SelectMany(static m => m.TypeParameters).Select(static p => p.Name),
+			.. interfaceSymbol.GetFullTypeParameters().Select(static p => p.Name)
+		];
 
 		string name = "instance_";
 		while (usedNames.Contains(name)) {

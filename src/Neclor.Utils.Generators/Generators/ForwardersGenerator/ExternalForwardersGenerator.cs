@@ -11,11 +11,11 @@ namespace Neclor.Utils.Generators.Forwarders;
 internal sealed class ExternalForwardersGenerator : AttributeGenerator<ForwardersForAttribute, CompilationUnitSyntax> {
 	protected override EquatableArray<Result<FileModel>> Extract(GeneratorAttributeSyntaxContext context, CancellationToken cancellationToken) => [
 		.. context.Attributes
-			.Select(attribute => CreateResult(attribute, cancellationToken))
+			.Select(attribute => CreateResult(attribute, context.SemanticModel.Compilation.Assembly, cancellationToken))
 			.OfType<Result<FileModel>>()
 	];
 
-	private static Result<FileModel>? CreateResult(AttributeData attribute, CancellationToken cancellationToken) {
+	private static Result<FileModel>? CreateResult(AttributeData attribute, IAssemblySymbol assembly, CancellationToken cancellationToken) {
 		if (attribute.ConstructorArguments.FirstOrDefault().Value is not ITypeSymbol { TypeKind: not TypeKind.Error } type) return null;
 
 		LocationInfo? location = attribute.GetLocationInfo(cancellationToken);
@@ -28,6 +28,6 @@ internal sealed class ExternalForwardersGenerator : AttributeGenerator<Forwarder
 
 		return definition.HasAttribute<GenerateForwardersAttribute>()
 			? Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.AlreadyForwarded, definition.ToDisplayString(), location)
-			: ForwarderModelFactory.CreateResult(definition, location, cancellationToken, isExternal: true);
+			: ForwarderModelFactory.CreateResult(definition, location, assembly, cancellationToken, isExternal: true);
 	}
 }
