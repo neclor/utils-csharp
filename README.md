@@ -1,4 +1,4 @@
-# Neclor.Utils
+﻿# Neclor.Utils
 
 Utils, extensions, generators.
 
@@ -22,72 +22,58 @@ Utils, extensions, generators.
 
 ### GenerateForwarders
 
-A default implementation in an interface is not a member of the implementing class, so it can only be called through
-the interface type. `GenerateForwarders` generates extension members that make the interface members callable directly
-on the class. The call still runs the most specific implementation.
+Put the logic in an interface, use the class. No casts, no pass-through methods, no wider class API.
 
-Requires C# 15 or later (`<LangVersion>preview</LangVersion>`).
+A default interface member is not a member of the implementing class: you can reach it only through the interface type,
+so callers end up casting, or the class repeats every member by hand just to expose it.
+`[GenerateForwarders]` makes the interface members callable on the class itself.
 
 ```csharp
 using Neclor.Utils.Annotations;
 
 [GenerateForwarders]
-public interface IFoo<T> {
-    T Foo { get; set; }
+public interface IEntity<TId> {
+    TId Id { get; }
 
-    T Bar => Foo;
-
-    T GetFoo() => Foo;
-
-    string CalculateFoo() => "default implementation";
+    string Describe() => $"#{Id}";   // default implementation
+    string Title => Describe();      // default property
 
     [NoForward]
-    void Reset() { }
+    void Reset() { }                 // stays reachable only through the interface
 }
 
-public class MyFoo(int foo) : IFoo<int> {
-    public int Foo { get; set; } = foo;
+public class User(int id) : IEntity<int> {
+    public int Id { get; } = id;
+}
 
-    public string CalculateFoo() => "custom implementation";
+public class Admin(int id) : IEntity<int> {
+    public int Id { get; } = id;
+    public string Describe() => $"admin #{Id}";   // the class member wins
 }
 ```
 
 ```csharp
-MyFoo foo = new(42);
+User user = new(1);
 
-foo.Bar;                         // 42, before: error CS1061
-foo.GetFoo();                    // 42, before: error CS1061
-foo.CalculateFoo();              // "custom implementation", the class member wins
-((IFoo<int>)foo).CalculateFoo(); // "custom implementation"
-foo.Reset();                     // error CS1061, [NoForward]
+user.Describe();   // "#1"      before: error CS1061, needed ((IEntity<int>)user).Describe()
+user.Title;        // "#1"
+user.Reset();      // error CS1061, [NoForward]
+
+new Admin(2).Describe();                  // "admin #2"
+((IEntity<int>)new Admin(2)).Describe();  // "admin #2", the most specific implementation always runs
 ```
 
-| Goal                                                   | What to write                                          |
-|--------------------------------------------------------|--------------------------------------------------------|
-| Forward the members of your interface                  | `[GenerateForwarders]` on the interface                |
-| Forward the members of an interface you cannot edit    | `[assembly: ForwardersFor(typeof(IThat))]`             |
-| Keep a member reachable only through the interface     | `[NoForward]` on the member                            |
+#### Interfaces you do not own
 
-For a generic interface write the open type, with a comma for each extra type parameter: `typeof(IDictionary<,>)`.
+```csharp
+[assembly: ForwardersFor(typeof(IThatInterface))]          // [assembly: ForwardersFor(typeof(IDictionary<,>))] for a generic one
+```
 
-**What is forwarded:** the `public` and `internal` methods, properties and indexers declared in the marked interface itself,
-abstract ones included. Inherited members, explicit interface implementations, static members and events are not.
-A member of the class always wins over a forwarder.
-Forwarders made with `ForwardersFor` are `internal`: they are for your own assembly and do not become part of its API.
+Forwarders made this way are `internal`: they exist for your assembly and do not become part of its API.
 
-The XML documentation of a member is inherited by its forwarder (`<inheritdoc/>`). Attributes that change how a call is
-analyzed are copied too: nullable annotations (`[NotNullWhen]`, `[MaybeNull]`, ...), caller info (`[CallerMemberName]`, ...),
-`[DoesNotReturn]`, `[Obsolete]`, `[Experimental]` and a few more. An attribute with an argument that cannot be written
-back (an array, for example) is skipped.
+Requires C# 15 (`<LangVersion>preview</LangVersion>`).
 
-Name an interface once: naming it twice makes the compiler report that the generator failed (`CS8785`, the file name is not unique).
-Warnings: `NRFWDGEN001` the type is not an interface, `NRFWDGEN002` the interface has nothing to forward,
-`NRFWDGEN003` the interface already has `[GenerateForwarders]`, so `ForwardersFor` is ignored.
-Error `NRGEN001`: the project uses a C# version older than 15.
+#### Known limits
 
-**Known limits**
-- A generic method of a generic interface cannot be called with explicit type arguments on a class (`obj.Method<int>()`,
-  error `CS1061`); call it through the interface or let the type arguments be inferred. This is how the compiler resolves
-  extension members, not something the generator can change.
+- A generic method of a generic interface cannot be called with explicit type arguments on a class (`CS1061`); call it through the interface or let the type arguments be inferred.
 - Forwarders are extensions of the interface, so calling one on a struct boxes it.
-- If a class implements two interfaces that both have a forwarder with the same signature, calling it on the class is ambiguous (error `CS0121`); call it through one of the interfaces.

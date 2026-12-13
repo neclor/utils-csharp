@@ -163,6 +163,24 @@ public partial class ForwardersGeneratorTests {
 	}
 
 	[Fact]
+	public void InterfaceWithGenerateForwardersIgnoresEveryForwardersFor() {
+		CompileResult result = Compile("""
+			using Neclor.Utils.Annotations;
+
+			[assembly: ForwardersFor(typeof(IMine))]
+			[assembly: ForwardersFor(typeof(IMine))]
+
+			[GenerateForwarders]
+			public interface IMine { int Value => 0; }
+			""");
+
+		// Both are redundant because of [GenerateForwarders], so each says so; neither is a repeat of the other, and the interface is forwarded once.
+		AssertNoDiagnostics(result.InGenerated);
+		Assert.Equal(["NRFWDGEN003", "NRFWDGEN003"], result.InSource.Select(static d => d.Id));
+		Assert.Single(result.Generated.Split("partial class", StringSplitOptions.None).Skip(1));
+	}
+
+	[Fact]
 	public void RepeatedGenerateForwardersDoesNotGenerateTwice() {
 		CompileResult result = Compile("""
 			using Neclor.Utils.Annotations;
