@@ -30,4 +30,31 @@ public partial class ForwardersGeneratorTests {
 		Assert.DoesNotContain("Hidden", text, StringComparison.Ordinal);
 		Assert.Empty(result.Diagnostics);
 	}
+
+	[Fact]
+	public void ForwardedMembersCanBeCalledOnTheClassAndSkippedOnesCannot() {
+		CompileResult result = Compile("""
+			using Neclor.Utils.Annotations;
+
+			[GenerateForwarders]
+			public interface IFoo {
+				int ShownMethod() => 1;
+
+				[NoForward]
+				int HiddenMethod() => 2;
+			}
+
+			public class Impl : IFoo { }
+
+			public static class Use {
+				public static int Shown(Impl impl) => impl.ShownMethod();
+				public static int Hidden(Impl impl) => impl.HiddenMethod();
+			}
+			""");
+
+		AssertNoDiagnostics(result.InGenerated);
+		Diagnostic error = Assert.Single(result.InSource);
+		Assert.Equal("CS1061", error.Id);
+		Assert.Contains("HiddenMethod", error.GetMessage(), StringComparison.Ordinal);
+	}
 }

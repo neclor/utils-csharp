@@ -29,15 +29,17 @@ public partial class ForwardersGeneratorTests {
 		Assert.Empty(runResult.Diagnostics);
 	}
 
+	private static readonly MetadataReference[] _references = [
+		MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+		MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Runtime.dll")), // Facades: the attribute's `Type` parameter and base class resolve through them.
+		MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "netstandard.dll")),
+		MetadataReference.CreateFromFile(typeof(GenerateForwardersAttribute).Assembly.Location)
+	];
+
 	private static CSharpCompilation CreateCompilation(string source) => CSharpCompilation.Create(
 		nameof(ForwardersGeneratorTests),
 		[CSharpSyntaxTree.ParseText(source, _parseOptions)],
-		[
-			MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-			MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Runtime.dll")), // Facades: the attribute's `Type` parameter and base class resolve through them.
-			MetadataReference.CreateFromFile(Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "netstandard.dll")),
-			MetadataReference.CreateFromFile(typeof(GenerateForwardersAttribute).Assembly.Location)
-		]
+		_references
 	);
 
 	private static CSharpGeneratorDriver CreateDriver() => CSharpGeneratorDriver.Create(

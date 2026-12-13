@@ -47,7 +47,7 @@ internal static class ForwarderModelFactory {
 
 	private static MemberModel CreateMethod(IMethodSymbol method, string receiver) {
 		DeclarationNameModel name = method.ToDeclarationNameModel();
-		EquatableArray<ParameterModel> parameters = method.Parameters.ToParameterModels();
+		EquatableArray<ParameterModel> parameters = method.Parameters.ToForwardedParameterModels();
 		string call = $"{receiver}.{name}({parameters.ToArgumentsText()})";
 
 		return new(
@@ -55,7 +55,11 @@ internal static class ForwarderModelFactory {
 			new MethodKindModel(name, new ExpressionBodyModel(call, method.RefKind != RefKind.None), parameters),
 			ForwarderAccessibility.ForMember(method),
 			ReturnRefKind: method.RefKind,
-			Attributes: [_inliningAttribute]
+			Attributes: [
+				_inliningAttribute,
+				.. method.GetAttributes().ToForwardedAttributeModels(),
+				.. method.GetReturnTypeAttributes().ToForwardedAttributeModels(AttributeTarget.Return)
+			]
 		);
 	}
 
@@ -65,7 +69,7 @@ internal static class ForwarderModelFactory {
 	}
 
 	private static MemberModel CreateIndexer(IPropertySymbol indexer, string receiver) {
-		EquatableArray<ParameterModel> parameters = indexer.Parameters.ToParameterModels();
+		EquatableArray<ParameterModel> parameters = indexer.Parameters.ToForwardedParameterModels();
 		(GetterModel? getter, SetterModel? setter) = CreateAccessors(indexer, $"{receiver}[{parameters.ToArgumentsText()}]");
 		return CreatePropertyLike(indexer, new IndexerKindModel(parameters, getter, setter));
 	}
@@ -74,19 +78,27 @@ internal static class ForwarderModelFactory {
 		Accessibility memberAccessibility = ForwarderAccessibility.ForMember(property);
 		(Accessibility? getterAccessibility, Accessibility? setterAccessibility) = ForwarderAccessibility.ForAccessors(property);
 
-		GetterModel? getter = getterAccessibility is { } getterValue
+		GetterModel? getter = getterAccessibility is { } getterValue && property.GetMethod is { } getMethod
 			? new(
 				new ExpressionBodyModel(target, property.RefKind != RefKind.None),
 				OwnAccessibility(getterValue),
-				[_inliningAttribute]
+				[
+					_inliningAttribute,
+					.. getMethod.GetAttributes().ToForwardedAttributeModels(),
+					.. getMethod.GetReturnTypeAttributes().ToForwardedAttributeModels(AttributeTarget.Return)
+				]
 			)
 			: null;
 
-		SetterModel? setter = setterAccessibility is { } setterValue
+		SetterModel? setter = setterAccessibility is { } setterValue && property.SetMethod is { } setMethod
 			? new(
 				new ExpressionBodyModel($"{target} = value"),
 				Accessibility: OwnAccessibility(setterValue),
-				Attributes: [_inliningAttribute]
+				Attributes: [
+					_inliningAttribute,
+					.. setMethod.GetAttributes().ToForwardedAttributeModels(),
+					.. setMethod.Parameters.Last().GetAttributes().ToForwardedAttributeModels(AttributeTarget.Param)
+				]
 			)
 			: null;
 
@@ -101,6 +113,7 @@ internal static class ForwarderModelFactory {
 		property.Type.ToTypeRefModel(),
 		kind,
 		ForwarderAccessibility.ForMember(property),
-		ReturnRefKind: property.RefKind
+		ReturnRefKind: property.RefKind,
+		Attributes: property.GetAttributes().ToForwardedAttributeModels()
 	);
 }

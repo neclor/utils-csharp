@@ -11,7 +11,7 @@ public partial class ForwardersGeneratorTests {
 		GeneratorDriverRunResult result = RunExternal("""
 			using Neclor.Utils.Annotations;
 
-			[assembly: GenerateForwarders(typeof(System.IDisposable))]
+			[assembly: ForwardersFor(typeof(System.IDisposable))]
 			""");
 
 		SyntaxTree tree = result.GeneratedTrees.Single(static t => t.FilePath.EndsWith("IDisposable`0ForwardersExtensions.g.cs", StringComparison.Ordinal));
@@ -27,7 +27,7 @@ public partial class ForwardersGeneratorTests {
 		GeneratorDriverRunResult result = RunExternal("""
 			using Neclor.Utils.Annotations;
 
-			[assembly: GenerateForwarders(typeof(System.Collections.Generic.IList<>))]
+			[assembly: ForwardersFor(typeof(System.Collections.Generic.IList<>))]
 			""");
 
 		string text = result.GeneratedTrees.Single().GetText().ToString();
@@ -42,12 +42,27 @@ public partial class ForwardersGeneratorTests {
 		GeneratorDriverRunResult result = RunExternal("""
 			using Neclor.Utils.Annotations;
 
-			[assembly: GenerateForwarders]
-			[assembly: GenerateForwarders(typeof(string))]
+			[assembly: ForwardersFor(typeof(string))]
 			""");
 
 		Assert.Empty(result.GeneratedTrees);
 		Assert.Empty(result.Diagnostics);
+	}
+
+	[Fact]
+	public void GeneratedForwardersForInterfaceNamedInAssemblyAttributeCompile() {
+		CompileResult result = Compile("""
+			using Neclor.Utils.Annotations;
+
+			[assembly: ForwardersFor(typeof(System.IDisposable))]
+			[assembly: ForwardersFor(typeof(System.IComparable<>))]
+			[assembly: ForwardersFor(typeof(System.Collections.Generic.IList<>))]
+			[assembly: ForwardersFor(typeof(System.Collections.Generic.IDictionary<,>))]
+			""");
+
+		Assert.Contains("IComparable", result.Generated, StringComparison.Ordinal);
+		Assert.Contains("this[", result.Generated, StringComparison.Ordinal);
+		AssertNoDiagnostics(result.InGenerated);
 	}
 
 	private static GeneratorDriverRunResult RunExternal(string source) => CSharpGeneratorDriver

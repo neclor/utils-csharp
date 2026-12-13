@@ -59,7 +59,8 @@ internal static class ParameterModelExtensions {
 	}
 
 	extension(ImmutableArray<IParameterSymbol> parameters) {
-		public EquatableArray<ParameterModel> ToParameterModels() =>
-			[.. parameters.Select(static p => p.ToParameterModel())];
+		public EquatableArray<ParameterModel> ToParameterModels() => [
+			.. parameters.Select(static p => p.ToParameterModel())
+		];
 	}
 }
