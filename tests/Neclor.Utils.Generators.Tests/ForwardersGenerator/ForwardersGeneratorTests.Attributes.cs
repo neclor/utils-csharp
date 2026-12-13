@@ -201,7 +201,7 @@ public partial class ForwardersGeneratorTests {
 		AssertNoDiagnostics(result.InGenerated);
 		Assert.Contains("InterpolatedStringHandlerArgumentAttribute(\"level\")", result.Generated, StringComparison.Ordinal);
 		Assert.DoesNotContain(" Write(", result.Generated, StringComparison.Ordinal);
-		Assert.Equal(["NRFWDGEN004"], result.InSource.Select(static d => d.Id));
+		Assert.Equal(["NRFWDGEN005"], result.InSource.Select(static d => d.Id));
 	}
 
 	[Fact]

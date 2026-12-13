@@ -51,25 +51,20 @@ internal static class MemberSelector {
 		|| member.IsExplicitInterfaceImplementation()
 		|| member.HasAttribute<NoForwardAttribute>()
 		|| ForwarderAccessibility.ForForwarder(member.DeclaredAccessibility) is null
-		|| !IsAccessibleFrom(member, assembly)
+		|| !member.IsAccessibleFrom(assembly)
 			? MemberFate.Skip
 			: member switch {
 				IMethodSymbol { MethodKind: MethodKind.Ordinary } =>
 					HandlerNeedsReceiver(member)
 						? MemberFate.Unforwardable
 						: MemberFate.Forward,
-				IPropertySymbol property when ForwarderAccessibility.ForAccessors(property) is not (null, null) =>
+				IPropertySymbol property when ForwarderAccessibility.ForAccessors(property, assembly) is not (null, null) =>
 					HandlerNeedsReceiver(member)
 						? MemberFate.Unforwardable
 						: MemberFate.Forward,
 				IEventSymbol => MemberFate.Unforwardable,
 				_ => MemberFate.Skip
 			};
-
-	private static bool IsAccessibleFrom(ISymbol member, IAssemblySymbol assembly) =>
-		member.DeclaredAccessibility == Accessibility.Public
-		|| SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, assembly)
-		|| member.ContainingAssembly.GivesAccessTo(assembly);
 
 	// [InterpolatedStringHandlerArgument("")] hands the receiver to the handler; an extension cannot do that (CS8944).
 	private static bool HandlerNeedsReceiver(ISymbol member) =>

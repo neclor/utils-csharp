@@ -17,12 +17,12 @@ public partial class ForwardersGeneratorTests {
 	private sealed record CompileResult(string Generated, ImmutableArray<Diagnostic> InGenerated, ImmutableArray<Diagnostic> InSource, Compilation Compilation);
 
 	/// <summary>Runs both generators, compiles the source as a library with nullable enabled and sorts the diagnostics by where they were reported.</summary>
-	private static CompileResult Compile(string source) {
+	private static CompileResult Compile(string source, params MetadataReference[] extraReferences) {
 		SyntaxTree sourceTree = CSharpSyntaxTree.ParseText(source, _compileParseOptions);
 		CSharpCompilation compilation = CSharpCompilation.Create(
 			nameof(ForwardersGeneratorTests),
 			[sourceTree],
-			_references,
+			[.. _references, .. extraReferences],
 			new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true)
 		);
 
@@ -40,6 +40,22 @@ public partial class ForwardersGeneratorTests {
 			[.. diagnostics.Where(d => d.Location.SourceTree == sourceTree), .. generatorDiagnostics],
 			updated
 		);
+	}
+
+	/// <summary>Compiles a source into a separate assembly and returns it as a reference, the way an interface from another library reaches the compiler.</summary>
+	private static MetadataReference CreateLibrary(string source) {
+		CSharpCompilation library = CSharpCompilation.Create(
+			"ForeignLibrary",
+			[CSharpSyntaxTree.ParseText(source, _compileParseOptions)],
+			_references,
+			new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable)
+		);
+
+		using MemoryStream stream = new();
+		Microsoft.CodeAnalysis.Emit.EmitResult emit = library.Emit(stream);
+		Assert.True(emit.Success, string.Join(Environment.NewLine, emit.Diagnostics));
+
+		return MetadataReference.CreateFromImage(stream.ToArray());
 	}
 
 	private static void AssertNoDiagnostics(ImmutableArray<Diagnostic> diagnostics) =>

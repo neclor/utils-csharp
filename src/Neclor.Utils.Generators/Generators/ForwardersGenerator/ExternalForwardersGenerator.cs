@@ -16,18 +16,34 @@ internal sealed class ExternalForwardersGenerator : AttributeGenerator<Forwarder
 	];
 
 	private static Result<FileModel>? CreateResult(AttributeData attribute, IAssemblySymbol assembly, CancellationToken cancellationToken) {
-		if (attribute.ConstructorArguments.FirstOrDefault().Value is not ITypeSymbol { TypeKind: not TypeKind.Error } type) return null;
+		if (attribute.GetTypeArgument() is not { TypeKind: not TypeKind.Error } type) return null;
 
 		LocationInfo? location = attribute.GetLocationInfo(cancellationToken);
 
-		if (type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } interfaceSymbol) {
-			return Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NotAnInterface, type.ToDisplayString(), location);
-		}
+		if (type is not INamedTypeSymbol { TypeKind: TypeKind.Interface } interfaceSymbol) return Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NotAnInterface, type.ToDisplayString(), location);
 
 		INamedTypeSymbol definition = interfaceSymbol.OriginalDefinition;
 
 		return definition.HasAttribute<GenerateForwardersAttribute>()
 			? Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.AlreadyForwarded, definition.ToDisplayString(), location)
-			: ForwarderModelFactory.CreateResult(definition, location, assembly, cancellationToken, isExternal: true);
+			: IsFirstToName(attribute, definition, assembly)
+				? ForwarderModelFactory.CreateResult(definition, location, assembly, cancellationToken, true)
+				: Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NamedMoreThanOnce, definition.ToDisplayString(), location);
+	}
+
+	private static bool IsFirstToName(AttributeData attribute, INamedTypeSymbol definition, IAssemblySymbol assembly) {
+		foreach (AttributeData other in assembly.GetAttributes()) {
+			if (
+				!other.Is<ForwardersForAttribute>()
+				|| other.GetTypeArgument() is not INamedTypeSymbol { TypeKind: TypeKind.Interface } named
+				|| !SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, definition)
+			) {
+				continue;
+			}
+
+			return other.IsSameApplicationAs(attribute);
+		}
+
+		return true;
 	}
 }

@@ -87,7 +87,7 @@ public partial class ForwardersGeneratorTests {
 
 		// The event is skipped, the property is still forwarded.
 		Diagnostic diagnostic = Assert.Single(result.Diagnostics);
-		Assert.Equal("NRFWDGEN004", diagnostic.Id);
+		Assert.Equal("NRFWDGEN005", diagnostic.Id);
 		Assert.Contains("Changed", diagnostic.GetMessage(), StringComparison.Ordinal);
 		Assert.Single(result.GeneratedTrees);
 	}
@@ -110,18 +110,73 @@ public partial class ForwardersGeneratorTests {
 	}
 
 	[Fact]
-	public void ReportsAnErrorWhenTheSameInterfaceIsNamedTwice() {
-		CompileResult result = Compile("""
+	public void IgnoresAndReportsAnInterfaceNamedTwice() {
+		GeneratorDriverRunResult result = RunExternal("""
 			using Neclor.Utils.Annotations;
 
 			[assembly: ForwardersFor(typeof(System.IDisposable))]
 			[assembly: ForwardersFor(typeof(System.IDisposable))]
 			""");
 
-		// A repeat is a mistake of the author, as with any generator: the compiler reports that the generator failed, because the second file has the same name.
-		Diagnostic error = Assert.Single(result.InSource);
-		Assert.Equal("CS8785", error.Id);
-		Assert.Contains("must be unique", error.GetMessage(), StringComparison.Ordinal);
+		Assert.Single(result.GeneratedTrees);
+		Diagnostic warning = Assert.Single(result.Diagnostics);
+		Assert.Equal("NRFWDGEN004", warning.Id);
+		Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
+	}
+
+	[Fact]
+	public void GenericVariantsOfOneInterfaceCountAsNamedTwice() {
+		GeneratorDriverRunResult result = RunExternal("""
+			using Neclor.Utils.Annotations;
+
+			[assembly: ForwardersFor(typeof(System.Collections.Generic.IList<>))]
+			[assembly: ForwardersFor(typeof(System.Collections.Generic.IList<int>))]
+			""");
+
+		Assert.Single(result.GeneratedTrees);
+		Assert.Equal(["NRFWDGEN004"], result.Diagnostics.Select(static d => d.Id));
+	}
+
+	[Fact]
+	public void FindsAnInterfaceNamedTwiceInAnotherFileAndUsesTheFirstOneAgainWhenItIsRemoved() {
+		const string Naming = "using Neclor.Utils.Annotations;\n[assembly: ForwardersFor(typeof(System.IDisposable))]";
+
+		SyntaxTree firstFile = CSharpSyntaxTree.ParseText(Naming, _parseOptions, "first.cs");
+		SyntaxTree secondFile = CSharpSyntaxTree.ParseText(Naming, _parseOptions, "second.cs");
+
+		GeneratorDriver driver = CSharpGeneratorDriver.Create([new ExternalForwardersGenerator().AsSourceGenerator()], parseOptions: _parseOptions);
+		CSharpCompilation compilation = CreateCompilation("").AddSyntaxTrees(firstFile, secondFile);
+
+		driver = driver.RunGenerators(compilation);
+		GeneratorDriverRunResult result = driver.GetRunResult();
+		Assert.Single(result.GeneratedTrees);
+		Diagnostic warning = Assert.Single(result.Diagnostics);
+		Assert.Equal("NRFWDGEN004", warning.Id);
+		Assert.Equal("second.cs", warning.Location.GetLineSpan().Path);
+
+		// The first file stops naming it: the second one is now the first, and without being edited itself it must still be picked up.
+		compilation = compilation.ReplaceSyntaxTree(firstFile, CSharpSyntaxTree.ParseText("", _parseOptions, "first.cs"));
+		result = driver.RunGenerators(compilation).GetRunResult();
+
+		Assert.Single(result.GeneratedTrees);
+		Assert.Empty(result.Diagnostics);
+	}
+
+	[Fact]
+	public void RepeatedGenerateForwardersDoesNotGenerateTwice() {
+		CompileResult result = Compile("""
+			using Neclor.Utils.Annotations;
+
+			[GenerateForwarders]
+			public partial interface IMine { int Value => 0; }
+
+			[GenerateForwarders]
+			public partial interface IMine { }
+			""");
+
+		// The compiler already reports the repeat (CS0579); the generator adds neither a second file nor a warning of its own.
+		Assert.Single(result.Generated.Split("partial class", StringSplitOptions.None).Skip(1));
+		Assert.Equal(["CS0579"], result.InSource.Select(static d => d.Id));
 	}
 
 	private static GeneratorDriverRunResult RunExternal(string source) => CSharpGeneratorDriver

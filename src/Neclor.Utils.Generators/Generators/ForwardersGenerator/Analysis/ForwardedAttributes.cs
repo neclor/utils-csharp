@@ -45,6 +45,8 @@ internal static class ForwardedAttributes {
 		"System.Diagnostics.CodeAnalysis.ExperimentalAttribute"
 	];
 
+	private static readonly AttributeModel _optionalAttribute = new(TypeRefModel.Named("System.Runtime.InteropServices", "Optional"));
+
 	extension(INamedTypeSymbol type) {
 		public EquatableArray<AttributeModel> ToForwardedTypeAttributeModels() => [
 			.. type.GetTypeChain()
@@ -58,8 +60,11 @@ internal static class ForwardedAttributes {
 	}
 
 	extension(IParameterSymbol parameter) {
-		public ParameterModel ToForwardedParameterModel() =>
-			parameter.ToParameterModel() with { Attributes = parameter.GetAttributes().ToForwardedAttributeModels() };
+		public ParameterModel ToForwardedParameterModel() => parameter.ToParameterModel() with {
+			Attributes = parameter is { IsOptional: true, HasExplicitDefaultValue: false }
+				? [_optionalAttribute, .. parameter.GetAttributes().ToForwardedAttributeModels()]
+				: parameter.GetAttributes().ToForwardedAttributeModels()
+		};
 	}
 
 	extension(ImmutableArray<IParameterSymbol> parameters) {
@@ -97,8 +102,9 @@ internal static class ForwardedAttributes {
 		{ Kind: not TypedConstantKind.Error, IsNull: true } => "null",
 		{ Kind: TypedConstantKind.Primitive, Value: { } value } => SymbolDisplay.FormatPrimitive(value, true, false),
 		{ Kind: TypedConstantKind.Enum, Type: { } type, Value: { } value } => $"({type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)})({SymbolDisplay.FormatPrimitive(value, false, false)})",
+		{ Kind: TypedConstantKind.Type, Value: ITypeSymbol type } => $"typeof({type.ToFullName()})",
 		{ Kind: TypedConstantKind.Array, Type: IArrayTypeSymbol array } => ToArrayText(array, argument.Values),
-		_ => null
+		_ => null // Only a constant with an error in it: the compiler reports that itself.
 	};
 
 	private static string? ToArrayText(IArrayTypeSymbol array, ImmutableArray<TypedConstant> items) {

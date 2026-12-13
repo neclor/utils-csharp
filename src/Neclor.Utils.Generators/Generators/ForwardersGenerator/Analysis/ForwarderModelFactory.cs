@@ -17,7 +17,7 @@ internal static class ForwarderModelFactory {
 		(IReadOnlyList<ISymbol> forwardable, IReadOnlyList<ISymbol> unforwardable) = MemberSelector.Select(interfaceSymbol, assembly, cancellationToken);
 		if (forwardable.Count == 0) return NothingToForward(interfaceSymbol, location);
 
-		FileModel file = CreateFile(interfaceSymbol, forwardable, classAccessibility, isExternal ? assembly.Name : null);
+		FileModel file = CreateFile(interfaceSymbol, forwardable, classAccessibility, assembly, isExternal);
 
 		return unforwardable.Count == 0
 			? new(file)
@@ -27,17 +27,17 @@ internal static class ForwarderModelFactory {
 	private static Result<FileModel> NothingToForward(INamedTypeSymbol interfaceSymbol, LocationInfo? location) =>
 		Result<FileModel>.FromDiagnostic(ForwardersDiagnostics.NothingToForward, interfaceSymbol.ToDisplayString(), location);
 
-	private static FileModel CreateFile(INamedTypeSymbol interfaceSymbol, IReadOnlyList<ISymbol> members, Accessibility classAccessibility, string? externalAssemblyName) {
+	private static FileModel CreateFile(INamedTypeSymbol interfaceSymbol, IReadOnlyList<ISymbol> members, Accessibility classAccessibility, IAssemblySymbol assembly, bool isExternal) {
 		string receiver = ForwarderNames.ChooseReceiverName(interfaceSymbol, members);
 		ExtensionModel extension = new(
 			new(interfaceSymbol.ToTypeRefModel(), receiver),
 			[.. interfaceSymbol.GetFullTypeParameters().Select(static p => p.ToTypeParameterModel() with { Variance = VarianceKind.None })],
-			[.. members.Select(m => CreateMember(m, receiver))]
+			[.. members.Select(m => CreateMember(m, receiver, assembly))]
 		);
 
 		TypeModel extensionsClass = new(
 			new ClassKindModel(ClassModifier.Static),
-			new(ForwarderNames.GetClassName(interfaceSymbol, externalAssemblyName)),
+			new(ForwarderNames.GetClassName(interfaceSymbol, isExternal ? assembly.Name : null)),
 			classAccessibility,
 			IsPartial: true,
 			Members: [extension],
@@ -51,10 +51,10 @@ internal static class ForwarderModelFactory {
 		);
 	}
 
-	private static MemberModel CreateMember(ISymbol member, string receiver) => member switch {
+	private static MemberModel CreateMember(ISymbol member, string receiver, IAssemblySymbol assembly) => member switch {
 		IMethodSymbol method => CreateMethod(method, receiver),
-		IPropertySymbol { IsIndexer: true } indexer => CreateIndexer(indexer, receiver),
-		IPropertySymbol property => CreateProperty(property, receiver),
+		IPropertySymbol { IsIndexer: true } indexer => CreateIndexer(indexer, receiver, assembly),
+		IPropertySymbol property => CreateProperty(property, receiver, assembly),
 		_ => throw new InvalidOperationException($"Unsupported member kind: {member.Kind}")
 	};
 
@@ -73,20 +73,20 @@ internal static class ForwarderModelFactory {
 		);
 	}
 
-	private static MemberModel CreateProperty(IPropertySymbol property, string receiver) {
-		(GetterModel? getter, SetterModel? setter) = CreateAccessors(property, $"{receiver}.{property.Name.ToIdentifier()}");
+	private static MemberModel CreateProperty(IPropertySymbol property, string receiver, IAssemblySymbol assembly) {
+		(GetterModel? getter, SetterModel? setter) = CreateAccessors(property, $"{receiver}.{property.Name.ToIdentifier()}", assembly);
 		return CreatePropertyLike(property, new PropertyKindModel(property.Name, getter, setter));
 	}
 
-	private static MemberModel CreateIndexer(IPropertySymbol indexer, string receiver) {
+	private static MemberModel CreateIndexer(IPropertySymbol indexer, string receiver, IAssemblySymbol assembly) {
 		EquatableArray<ParameterModel> parameters = indexer.Parameters.ToForwardedParameterModels();
-		(GetterModel? getter, SetterModel? setter) = CreateAccessors(indexer, $"{receiver}[{parameters.ToArgumentsText()}]");
+		(GetterModel? getter, SetterModel? setter) = CreateAccessors(indexer, $"{receiver}[{parameters.ToArgumentsText()}]", assembly);
 		return CreatePropertyLike(indexer, new IndexerKindModel(parameters, getter, setter));
 	}
 
-	private static (GetterModel? Getter, SetterModel? Setter) CreateAccessors(IPropertySymbol property, string target) {
+	private static (GetterModel? Getter, SetterModel? Setter) CreateAccessors(IPropertySymbol property, string target, IAssemblySymbol assembly) {
 		Accessibility memberAccessibility = ForwarderAccessibility.ForMember(property);
-		(Accessibility? getterAccessibility, Accessibility? setterAccessibility) = ForwarderAccessibility.ForAccessors(property);
+		(Accessibility? getterAccessibility, Accessibility? setterAccessibility) = ForwarderAccessibility.ForAccessors(property, assembly);
 
 		GetterModel? getter = getterAccessibility is { } getterValue && property.GetMethod is { } getMethod
 			? new(

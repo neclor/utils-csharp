@@ -25,10 +25,13 @@ internal static class SymbolExtensions {
 			_ => false
 		};
 
-		public bool HasAttribute<TAttribute>() where TAttribute : Attribute {
-			string? name = typeof(TAttribute).FullName;
-			return member.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() == name);
-		}
+		public bool IsAccessibleFrom(IAssemblySymbol assembly) =>
+			member.DeclaredAccessibility == Accessibility.Public
+			|| SymbolEqualityComparer.Default.Equals(member.ContainingAssembly, assembly)
+			|| member.ContainingAssembly.GivesAccessTo(assembly);
+
+		public bool HasAttribute<TAttribute>() where TAttribute : Attribute =>
+			member.GetAttributes().Any(static attribute => attribute.Is<TAttribute>());
 	}
 
 	extension(ImmutableArray<IParameterSymbol> parameters) {
