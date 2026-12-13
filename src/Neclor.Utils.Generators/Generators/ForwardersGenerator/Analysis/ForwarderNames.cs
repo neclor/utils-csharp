@@ -5,8 +5,10 @@ namespace Neclor.Utils.Generators.Forwarders;
 internal static class ForwarderNames {
 	private const string ClassNameSuffix = "ForwardersExtensions";
 
-	public static string GetClassName(INamedTypeSymbol type) =>
-		string.Join("_", type.GetTypeChain().Select(static t => $"{t.Name}_{t.Arity}")) + ClassNameSuffix;
+	public static string GetClassName(INamedTypeSymbol type, string? externalAssemblyName = null) =>
+		string.Join("_", type.GetTypeChain().Select(static t => $"{t.Name}_{t.Arity}"))
+		+ ClassNameSuffix
+		+ (externalAssemblyName is null ? "" : "_" + externalAssemblyName.SanitizeFileName("_"));
 
 	public static string GetFileName(INamedTypeSymbol type) {
 		string ns = type.ContainingNamespace.IsGlobalNamespace ? "" : type.ContainingNamespace.ToDisplayString();
