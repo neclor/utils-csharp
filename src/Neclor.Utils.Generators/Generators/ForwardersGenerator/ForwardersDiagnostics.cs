@@ -27,8 +27,15 @@ internal static class ForwardersDiagnostics {
 		DiagnosticSeverity.Warning
 	);
 
-	public static readonly DiagnosticDescriptor MembersSkipped = Create(
+	public static readonly DiagnosticDescriptor NamedMoreThanOnce = Create(
 		"NRFWDGEN004",
+		"Interface is named more than once",
+		"Interface '{0}' is already named by an earlier ForwardersFor, so this one is ignored",
+		DiagnosticSeverity.Warning
+	);
+
+	public static readonly DiagnosticDescriptor MembersSkipped = Create(
+		"NRFWDGEN005",
 		"Members cannot be forwarded",
 		"These members cannot be forwarded and are skipped: {0}",
 		DiagnosticSeverity.Info
